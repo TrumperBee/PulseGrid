@@ -1,5 +1,9 @@
 {
-  "buildCommand": "echo 'Static site - no build needed'",
+  "buildCommand": "npx esbuild app.jsx --bundle --minify --outfile=dist/app.js --external:react --external:react-dom --external:recharts --external:firebase --external:prop-types",
   "outputDirectory": ".",
-  "installCommand": "echo 'No dependencies needed'"
+  "installCommand": "npm install --prefix . --no-audit --no-fund",
+  "routes": [
+    { "src": "/api/monitor", "dest": "/api/monitor.js" },
+    { "src": "/status/(.*)", "dest": "/" }
+  ]
 }

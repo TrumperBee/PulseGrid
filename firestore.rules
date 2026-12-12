@@ -44,6 +44,14 @@ service cloud.firestore {
                     && request.resource.data.userId == resource.data.userId;
     }
 
+    // ----- publicStatus/{slug} : denormalized public status page snapshot -----
+    // Readable by anyone only when published. Writable only by the server via
+    // the Admin SDK (which bypasses these rules), so client writes are denied.
+    match /publicStatus/{slug} {
+      allow read: if resource.data.isPublished == true;
+      allow write: if false;
+    }
+
     // ----- Default deny: anything not explicitly allowed above -----
     match /{document=**} {
       allow read, write: if false;

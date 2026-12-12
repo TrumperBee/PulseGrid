@@ -15,6 +15,9 @@ function makeWorld() {
     async createIncident(data) { incidents.push({ id: 'inc-' + (++incidentSeq), ...data }); },
     async resolveIncident(id, extra) { const inc = incidents.find((i) => i.id === id); if (inc) { inc.isResolved = true; inc.resolvedAt = new Date(); } },
     async updateMonitor(id, updates) { monitors.set(id, { ...monitors.get(id), ...updates }); },
+    async getUser(uid) { return { notificationPrefs: {} }; },
+    async getMonitorRollup() { return null; },
+    async setMonitorRollup() { return null; },
   };
   const checkRegion = async (monitor) => ({
     status: monitor._forceStatus || 'up',
@@ -94,13 +97,22 @@ test('pipeline: paused monitors are excluded by due-selection and never processe
   assert.equal(w.emails.length, 0);
 });
 
-test('pipeline: nextCheckAt is scheduled from intervalSeconds', async () => {
+test('pipeline: nextCheckAt is scheduled from intervalSeconds (5-minute floor)', async () => {
   const w = makeWorld();
   const now = 5_000_000;
-  w.monitors.set('m1', mkMonitor({ intervalSeconds: 120 }));
+  w.monitors.set('m1', mkMonitor({ intervalSeconds: 600 })); // above floor
   await runAll({ monitors: [w.monitors.get('m1')], repo: w.repo, checkRegion: w.checkRegion, sendEmail: w.sendEmail, now });
   const m = w.monitors.get('m1');
-  assert.equal(m.nextCheckAt.getTime(), now + 120_000);
+  assert.equal(m.nextCheckAt.getTime(), now + 600_000);
+});
+
+test('pipeline: nextCheckAt is clamped to the 5-minute floor', async () => {
+  const w = makeWorld();
+  const now = 5_000_000;
+  w.monitors.set('m1', mkMonitor({ intervalSeconds: 30 })); // below floor
+  await runAll({ monitors: [w.monitors.get('m1')], repo: w.repo, checkRegion: w.checkRegion, sendEmail: w.sendEmail, now });
+  const m = w.monitors.get('m1');
+  assert.equal(m.nextCheckAt.getTime(), now + 300_000);
 });
 
 test('pipeline: raw page bodies are stripped from persisted history and incidents', async () => {

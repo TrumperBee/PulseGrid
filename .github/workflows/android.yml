@@ -5,10 +5,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -17,14 +20,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
 
       - name: Install npm dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Copy web assets
-        run: |
-          mkdir -p android/app/src/main/assets
-          cp index.html app.jsx styles.css firebase.json manifest.json sw.js android/app/src/main/assets/
+      - name: Build web output (esbuild bundle + minify)
+        run: npm run build
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -33,33 +35,45 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          mkdir -p $HOME/android-sdk
-          cd $HOME/android-sdk
-          if [ ! -f cmdline-tools/latest/bin/sdkmanager ]; then
-            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-            unzip -q cmdline-tools.zip
-            mkdir -p cmdline-tools/latest
-            mv cmdline-tools/* cmdline-tools/latest/ 2>/dev/null || true
-            rm cmdline-tools.zip
-          fi
-          export ANDROID_HOME=$HOME/android-sdk
-          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms/android-34" "build-tools;34.0.0" > /dev/null 2>&1
+        uses: android-actions/setup-android@v3
+        with:
+          cache: true
+          platform-tools: true
+          platforms: 'android-34'
+          build-tools: '34.0.0'
+          add-to-path: true
 
-      - name: Build Android app
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Copy built web output into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets/dist
+          cp index.html styles.css android/app/src/main/assets/
+          cp -r dist/* android/app/src/main/assets/dist/
+          # WebView loads file:///android_asset/index.html, so the script tag
+          # must use a relative path (dist/app.js) rather than /dist/app.js.
+          sed -i 's#/dist/app.js#dist/app.js#g' android/app/src/main/assets/index.html
+
+      - name: Build Android APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m"
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: PulseGrid-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
       - name: Create Release
         if: github.event_name == 'push'

@@ -1,9 +1,10 @@
-# Vercel deployment includes only the static web app.
-# outputDirectory is "." (vercel.json), so without this the ENTIRE repo —
-# including android/ (stale assets that still contain an old API key),
-# functions/, tests/, and internal docs — would be published as static files.
+# Vercel deployment includes the static web app plus the /api serverless
+# function, which imports the shared monitoring engine from functions/src.
+# outputDirectory is "." (vercel.json), so without these exclusions the ENTIRE
+# repo — including android/ (stale assets that still contain an old API key),
+# functions/node_modules, tests/, and internal docs — would be published.
 android/
-functions/
+functions/node_modules/
 tests/
 node_modules/
 .github/

@@ -36,6 +36,8 @@ before(async () => {
     await setDoc(doc(db, 'users', 'alice'), { uid: 'alice', email: 'alice@example.com', plan: 'pro' });
     await setDoc(doc(db, 'incidents', 'inc-1'), { userId: 'alice', monitorId: 'mon-alice', isResolved: false });
     await setDoc(doc(db, 'statusPages', 'sp-1'), { userId: 'alice', slug: 'alice-status', isPublished: false });
+    await setDoc(doc(db, 'publicStatus', 'pub-1'), { slug: 'pub-1', name: 'Published Page', isPublished: true, monitors: [], updatedAt: new Date() });
+    await setDoc(doc(db, 'publicStatus', 'pub-2'), { slug: 'pub-2', name: 'Unpublished Page', isPublished: false, monitors: [], updatedAt: new Date() });
   });
 });
 
@@ -59,6 +61,20 @@ test('unauthenticated cannot read a user profile', async () => {
 test('unauthenticated cannot read incidents or status pages', async () => {
   await assertFails(getDoc(doc(anonDb(), 'incidents', 'inc-1')));
   await assertFails(getDoc(doc(anonDb(), 'statusPages', 'sp-1')));
+});
+
+test('unauthenticated can read a published public status page', async () => {
+  await assertSucceeds(getDoc(doc(anonDb(), 'publicStatus', 'pub-1')));
+});
+
+test('unauthenticated cannot read an unpublished public status page', async () => {
+  await assertFails(getDoc(doc(anonDb(), 'publicStatus', 'pub-2')));
+});
+
+test('authenticated client cannot write public status pages', async () => {
+  await assertFails(setDoc(doc(aliceDb(), 'publicStatus', 'pub-3'), { slug: 'pub-3', name: 'X', isPublished: true }));
+  await assertFails(updateDoc(doc(aliceDb(), 'publicStatus', 'pub-1'), { isPublished: false }));
+  await assertFails(deleteDoc(doc(aliceDb(), 'publicStatus', 'pub-1')));
 });
 
 test('unlisted collection (email_queue) is denied even when authenticated', async () => {

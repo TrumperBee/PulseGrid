@@ -3,6 +3,8 @@
 // All external effects go through injected deps (repo, checkRegion, sendEmail)
 // so the whole pipeline is unit-testable without network or Firebase.
 const core = require('./core');
+const email = require('./email');
+const rollup = require('./rollup');
 
 // Never persist raw page bodies (or unbounded link lists) into monitor/incident
 // documents: they can exceed Firestore's 1 MiB document limit and leak content.
@@ -32,6 +34,9 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
 
   const openIncidents = await repo.getOpenIncidents(monitor.id);
   const actions = core.evaluateMonitor({ monitor, regionResults, openIncidents, now });
+  const user = await repo.getUser(monitor.userId);
+  const quietHours = core.isQuietHours(user, now);
+  const shouldAlert = actions.alert && !quietHours;
   const persistedRegions = sanitizeRegionResults(regionResults);
 
   let total = 0;
@@ -49,6 +54,14 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
     }
   }
   const avgResponseMs = responseN > 0 ? Math.round(responseSum / responseN) : 0;
+
+  // Persist a compact daily rollup for reporting (date, checks, passed,
+  // avg response ms, outage count/minutes). Kept small — no raw bodies.
+  const failedCount = total - passedCount;
+  const rollupDate = rollup.dayKey(now);
+  const existingRollup = await repo.getMonitorRollup(monitor.id, rollupDate);
+  const mergedRollup = rollup.mergeCheckIntoRollup(existingRollup, monitor, { total, passedCount, avgResponseMs, failedCount, now });
+  await repo.setMonitorRollup(monitor.id, rollupDate, mergedRollup);
 
   // Incident creation (plain-English, from the worst failing region)
   let incidentDesc = null;
@@ -77,7 +90,8 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
   }
 
   // Alerts only on state transitions, with suppression window (see core.evaluateMonitor).
-  if (actions.alert && Array.isArray(monitor.alertContacts) && monitor.alertContacts.length > 0 && typeof sendEmail === 'function') {
+  // Quiet hours (user's timezone) suppress alert notifications; incidents still record.
+  if (shouldAlert && Array.isArray(monitor.alertContacts) && monitor.alertContacts.length > 0 && typeof sendEmail === 'function') {
     const failedRegion = core.worstFailingRegion(regionResults);
     const desc = actions.alert === 'down'
       ? (incidentDesc || core.generateIncidentDescription(monitor.name, failedRegion ? failedRegion[1] : null, monitor.expectedStatusCode))
@@ -85,6 +99,14 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
     const subject = actions.alert === 'down'
       ? '🚨 ' + monitor.name + ' is DOWN — PulseGrid Alert'
       : '✅ ' + monitor.name + ' recovered — PulseGrid Alert';
+    const alertMsg = {
+      monitor,
+      eventType: actions.alert,
+      description: desc.description,
+      affectedLocations: actions.alert === 'down' ? core.regionNameList(regionResults, false) : undefined,
+      workingLocations: actions.alert === 'down' ? core.regionNameList(regionResults, true) : undefined,
+      checks: failedRegion ? failedRegion[1].checks : null,
+    };
     try {
       await sendEmail({
         to: monitor.alertContacts,
@@ -92,15 +114,27 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
         html: core.buildAlertEmailHtml({
           monitor,
           eventType: actions.alert,
-          description: desc.description,
-          affectedLocations: actions.alert === 'down' ? core.regionNameList(regionResults, false) : undefined,
-          workingLocations: core.regionNameList(regionResults, true),
-          checks: failedRegion ? failedRegion[1].checks : null,
+          description: alertMsg.description,
+          affectedLocations: alertMsg.affectedLocations,
+          workingLocations: alertMsg.workingLocations,
+          checks: alertMsg.checks,
         }),
         from: 'PulseGrid Alerts <alerts@resend.dev>',
       });
     } catch (e) {
       console.error('Alert email failed for', monitor.id, e.message);
+    }
+
+    // Slack and Discord webhook alerts (same suppression rules as email).
+    const webhooks = [];
+    if (email.isValidWebhookUrl(monitor.slackWebhook)) webhooks.push(email.sendSlackAlert(monitor.slackWebhook, alertMsg));
+    if (email.isValidWebhookUrl(monitor.discordWebhook)) webhooks.push(email.sendDiscordAlert(monitor.discordWebhook, alertMsg));
+    if (webhooks.length > 0) {
+      await Promise.all(webhooks).then((results) => {
+        results.forEach((r, i) => {
+          if (r && r.error) console.error('Alert webhook #' + i + ' failed for', monitor.id, r.error);
+        });
+      });
     }
   }
 

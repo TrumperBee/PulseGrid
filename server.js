@@ -21,26 +21,22 @@ const noCacheHeaders = {
 };
 
 const server = http.createServer((req, res) => {
-  let filePath = path.join(__dirname, req.url === '/' ? 'index.html' : req.url);
+  // SPA routes: anything under /status/ is served by the index.html shell so
+  // the client can render a public status page without auth.
+  let filePath;
+  if (req.url === '/') {
+    filePath = path.join(__dirname, 'index.html');
+  } else if (req.url.startsWith('/status/')) {
+    filePath = path.join(__dirname, 'index.html');
+  } else {
+    filePath = path.join(__dirname, req.url);
+  }
   
   const ext = path.extname(filePath);
   const contentType = mimeTypes[ext] || 'application/octet-stream';
   
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      if (req.url === '/manifest.json') {
-        filePath = path.join(__dirname, 'manifest.json');
-        fs.readFile(filePath, (err2, data2) => {
-          if (err2) {
-            res.writeHead(404);
-            res.end('Manifest not found');
-            return;
-          }
-          res.writeHead(200, { 'Content-Type': 'application/json', ...noCacheHeaders });
-          res.end(data2);
-        });
-        return;
-      }
       filePath = path.join(__dirname, 'index.html');
       fs.readFile(filePath, (err2, data2) => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...noCacheHeaders });

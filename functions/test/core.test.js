@@ -37,9 +37,10 @@ test('selectDueMonitors skips paused, inactive and not-yet-due monitors', () => 
   assert.deepEqual(ids.sort(), ['due', 'fresh']);
 });
 
-test('nextCheckAtMs honors intervalSeconds with a 30s floor', () => {
+test('nextCheckAtMs honors intervalSeconds with a 5-minute floor', () => {
   assert.equal(core.nextCheckAtMs(1000, 300), 1000 + 300_000);
-  assert.equal(core.nextCheckAtMs(1000, 5), 1000 + 30_000);
+  assert.equal(core.nextCheckAtMs(1000, 5), 1000 + 300_000); // clamped to 5 min
+  assert.equal(core.nextCheckAtMs(1000, 600), 1000 + 600_000);
   assert.equal(core.nextCheckAtMs(1000, undefined), 1000 + 300_000);
 });
 

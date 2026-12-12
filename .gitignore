@@ -7,3 +7,14 @@ Thumbs.db
 backend/server-error.log
 backend/server.log
 .env
+dist/
+# Generated Android web assets — built in CI from dist/ and copied into
+# android/app/src/main/assets/ by .github/workflows/android.yml. Never commit
+# stale copies of web files; they are regenerated on every Android build.
+android/app/src/main/assets/index.html
+android/app/src/main/assets/app.jsx
+android/app/src/main/assets/styles.css
+android/app/src/main/assets/firebase.json
+android/app/src/main/assets/dist/
+android/app/src/main/assets/manifest.json
+android/app/src/main/assets/sw.js

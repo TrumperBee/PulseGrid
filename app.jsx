@@ -39,7 +39,7 @@ if (typeof firebase !== 'undefined') {
 
 // Server-side monitoring API (Cloud Functions). No secrets in the browser —
 // auth is a Firebase ID token; the Resend key lives only in Cloud Functions secrets.
-const MONITORING_API_URL = 'https://us-central1-pulsegrid-f5631.cloudfunctions.net/api';
+const MONITORING_API_URL = '/api/monitor';
 const callMonitoringApi = async (payload) => {
   if (!auth?.currentUser) throw new Error('Not signed in');
   const token = await auth.currentUser.getIdToken();
@@ -267,7 +267,7 @@ const LandingPage = () => {
         </div>
         <div className="grid md:grid-cols-3 gap-6 mb-12">
           {[
-            { icon: ICONS.activity, title: 'Real-time Monitoring', desc: 'Check your APIs every 30 seconds from multiple global locations' },
+            { icon: ICONS.activity, title: 'Real-time Monitoring', desc: 'Check your APIs every 5 minutes from multiple global locations' },
             { icon: ICONS.bell, title: 'Instant Alerts', desc: 'Get notified the second something goes down' },
             { icon: ICONS.globe, title: 'Status Pages', desc: 'Auto-generate beautiful public status pages' },
           ].map((f, i) => (
@@ -803,7 +803,7 @@ const AddMonitorPage = () => {
         <div className="card-glass p-8">
           <div className="text-6xl mb-4">🎉</div>
           <h2 className="text-2xl font-bold mb-2" style={{ fontFamily: 'Syne' }}>Monitor Created!</h2>
-          <p className="text-gray-400 mb-2">Monitor <span className="text-cyan-400">{formData.name}</span> created. The first server check will run within a minute.</p>
+          <p className="text-gray-400 mb-2">Monitor <span className="text-cyan-400">{formData.name}</span> created. The first server check will run within 5 minutes.</p>
           <p className="text-gray-500 text-sm mb-6">Alerts fire after {formData.alertAfterFailures || 3} consecutive failed checks.</p>
           <button onClick={() => navigate('dashboard')} className="btn-primary w-full py-3 mb-3">Go to Dashboard</button>
           <button onClick={() => { setShowSuccess(false); setStep(1); setFormData({ ...formData, name: '', url: '', method: 'GET', body: '', hasAuth: false, authValue: '', tags: [], alertEmail: auth.currentUser?.email || '', additionalEmails: [] }); }} className="btn-ghost w-full py-3">Add Another Monitor</button>
@@ -911,7 +911,7 @@ const AddMonitorPage = () => {
             <div>
               <label className="block text-sm text-gray-400 mb-2">Check Interval</label>
               <div className="grid grid-cols-3 gap-2">
-                {[{ v: 30, l: '30s' }, { v: 60, l: '1m' }, { v: 300, l: '5m', def: true }, { v: 900, l: '15m' }, { v: 1800, l: '30m' }, { v: 3600, l: '1h' }].map(o => (
+                {[{ v: 300, l: '5m', def: true }, { v: 900, l: '15m' }, { v: 1800, l: '30m' }, { v: 3600, l: '1h' }, { v: 43200, l: '12h' }, { v: 86400, l: '24h' }].map(o => (
                   <button key={o.v} onClick={() => updateField('intervalSeconds', o.v)} className={`p-2 rounded-lg border text-xs ${formData.intervalSeconds === o.v ? 'border-cyan-500 bg-cyan-900/30' : 'border-gray-700 bg-gray-800'}`}>{o.l}</button>
                 ))}
               </div>
@@ -1263,7 +1263,7 @@ const StatusPagesPage = () => {
   const [editingPage, setEditingPage] = useState(null);
   const [showHelp, setShowHelp] = useState(true);
   const [formData, setFormData] = useState({
-    name: '', slug: '', customDomain: '', brandColor: '#00F5FF',
+    name: '', slug: '', brandColor: '#00F5FF',
     companyDescription: 'We monitor our systems continuously to ensure reliability. This page shows the real-time status of all our services.',
     supportEmail: '', website: '', twitter: '', discord: '',
     showResponseTimes: true, showUptimePercentage: true, showIncidentHistory: true, allowSubscriptions: true, darkMode: true,
@@ -1277,12 +1277,12 @@ const StatusPagesPage = () => {
     return () => { unsubPages(); unsubMonitors(); };
   }, [navigate]);
 
-  const createNew = () => { setEditingPage({ id: null }); setFormData({ name: '', slug: '', customDomain: '', brandColor: '#00F5FF', companyDescription: 'We monitor our systems continuously to ensure reliability. This page shows the real-time status of all our services.', supportEmail: '', website: '', twitter: '', discord: '', showResponseTimes: true, showUptimePercentage: true, showIncidentHistory: true, allowSubscriptions: true, darkMode: true, selectedMonitors: [], headerLinks: [], footerLinks: [] }); };
-  const editPage = (page) => { setEditingPage(page); setFormData({ name: page.name || '', slug: page.slug || '', customDomain: page.customDomain || '', brandColor: page.brandColor || '#00F5FF', companyDescription: page.companyDescription || '', supportEmail: page.supportEmail || '', website: page.website || '', twitter: page.twitter || '', discord: page.discord || '', showResponseTimes: page.showResponseTimes ?? true, showUptimePercentage: page.showUptimePercentage ?? true, showIncidentHistory: page.showIncidentHistory ?? true, allowSubscriptions: page.allowSubscriptions ?? true, darkMode: page.darkMode ?? true, selectedMonitors: page.selectedMonitors || [], headerLinks: page.headerLinks || [], footerLinks: page.footerLinks || [] }); };
+  const createNew = () => { setEditingPage({ id: null }); setFormData({ name: '', slug: '', brandColor: '#00F5FF', companyDescription: 'We monitor our systems continuously to ensure reliability. This page shows the real-time status of all our services.', supportEmail: '', website: '', twitter: '', discord: '', showResponseTimes: true, showUptimePercentage: true, showIncidentHistory: true, allowSubscriptions: true, darkMode: true, selectedMonitors: [], headerLinks: [], footerLinks: [] }); };
+  const editPage = (page) => { setEditingPage(page); setFormData({ name: page.name || '', slug: page.slug || '', brandColor: page.brandColor || '#00F5FF', companyDescription: page.companyDescription || '', supportEmail: page.supportEmail || '', website: page.website || '', twitter: page.twitter || '', discord: page.discord || '', showResponseTimes: page.showResponseTimes ?? true, showUptimePercentage: page.showUptimePercentage ?? true, showIncidentHistory: page.showIncidentHistory ?? true, allowSubscriptions: page.allowSubscriptions ?? true, darkMode: page.darkMode ?? true, selectedMonitors: page.selectedMonitors || [], headerLinks: page.headerLinks || [], footerLinks: page.footerLinks || [] }); };
   const deletePage = async (id) => { setConfirmModal({ title: 'Delete status page?', message: 'This will permanently delete this status page.', onConfirm: async () => { setConfirmModal(null); await db.collection('statusPages').doc(id).delete(); toast('success', 'Status page deleted'); }, danger: true, confirmText: 'Delete', cancelText: 'Cancel' }); };
-  const savePage = async () => { if (!formData.name || !formData.slug) { toast('error', 'Name and URL slug required'); return; } const data = { ...formData, userId: auth.currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }; if (editingPage.id) { await db.collection('statusPages').doc(editingPage.id).update(data); toast('success', 'Status page updated!'); } else { await db.collection('statusPages').add({ ...data, isPublished: false, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); toast('success', 'Status page created!'); } setEditingPage(null); };
+  const savePage = async () => { if (!formData.name || !formData.slug) { toast('error', 'Name and URL slug required'); return; } const conflict = pages.find((p) => p.id !== editingPage.id && p.slug === formData.slug); if (conflict) { toast('error', 'This slug is already in use. Choose another.'); return; } const data = { ...formData, userId: auth.currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }; if (editingPage.id) { await db.collection('statusPages').doc(editingPage.id).update(data); toast('success', 'Status page updated!'); } else { await db.collection('statusPages').add({ ...data, isPublished: false, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); toast('success', 'Status page created!'); } setEditingPage(null); };
   const toggleMonitor = (id) => { setFormData(prev => ({ ...prev, selectedMonitors: prev.selectedMonitors.includes(id) ? prev.selectedMonitors.filter(m => m !== id) : [...prev.selectedMonitors, id] })); };
-  const togglePublish = async (page) => { await db.collection('statusPages').doc(page.id).update({ isPublished: !page.isPublished }); toast('success', page.isPublished ? 'Unpublished' : 'Published!'); };
+  const togglePublish = async (page) => { try { await callMonitoringApi({ action: 'togglePublish', pageId: page.id, isPublished: !page.isPublished }); toast('success', page.isPublished ? 'Unpublished' : 'Published!'); } catch (err) { toast('error', err.message || 'Publish failed'); } };
 
   if (loading) return <div className="p-6 flex justify-center"><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div></div>;
 
@@ -1301,7 +1301,6 @@ const StatusPagesPage = () => {
                 <div><label className="block text-sm text-gray-400 mb-1">Page Name *</label><input value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value, slug: formData.slug || e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') })} className="input-field w-full" placeholder="My API Status" /></div>
                 <div><label className="block text-sm text-gray-400 mb-1">URL Slug *</label><input value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') })} className="input-field w-full" placeholder="my-api" /></div>
               </div>
-              <div><label className="block text-sm text-gray-400 mb-1">Custom Domain (optional)</label><input value={formData.customDomain} onChange={e => setFormData({ ...formData, customDomain: e.target.value })} className="input-field w-full" placeholder="status.yourcompany.com" /><p className="text-xs text-gray-500 mt-1">Add a CNAME record in your DNS: status → pages.pulsegrid.io</p></div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div><label className="block text-sm text-gray-400 mb-1">Brand Color</label><input type="color" value={formData.brandColor} onChange={e => setFormData({ ...formData, brandColor: e.target.value })} className="w-full h-10 rounded" /></div>
                 <div><label className="block text-sm text-gray-400 mb-1">Theme</label><select value={formData.darkMode ? 'dark' : 'light'} onChange={e => setFormData({ ...formData, darkMode: e.target.value === 'dark' })} className="input-field w-full"><option value="dark">Dark Mode</option><option value="light">Light Mode</option></select></div>
@@ -1317,7 +1316,7 @@ const StatusPagesPage = () => {
               </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div><label className="block text-sm text-gray-400 mb-1">Twitter</label><input value={formData.twitter} onChange={e => setFormData({ ...formData, twitter: e.target.value })} className="input-field w-full" placeholder="@company" /></div>
-                <div><label className="block text-sm text-gray-400 mb-1">Discord</label><input value={formData.discord} onChange={e => setFormData({ ...formData, discord: e.target.value })} className="input-field w-full" placeholder="discord.gg/invite" /></div>
+                <div><label className="block text-sm text-gray-400 mb-1">Discord</label><input value={formData.discord} onChange={e => setFormData({ ...formData, discord: e.target.value })} className="input-field w-full" placeholder="https://discord.gg/your-invite" /><p className="text-xs text-gray-500 mt-1">Discord server invite link for the status page footer.</p></div>
               </div>
             </div>
 
@@ -1364,7 +1363,8 @@ const StatusPagesPage = () => {
               </div>
               <div className="mt-3 p-3 bg-gray-900 rounded text-xs">
                 <p className="text-gray-400 mb-1">🌐 Public URL:</p>
-                <code className="text-cyan-400">https://pages.pulsegrid.io/{formData.slug || 'your-slug'}</code>
+                <code className="text-cyan-400">{window.location.origin}/status/{formData.slug || 'your-slug'}</code>
+                <p className="text-xs text-gray-500 mt-1">Live once published; served from your own domain.</p>
               </div>
             </div>
           </div>
@@ -1396,7 +1396,7 @@ const StatusPagesPage = () => {
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1"><h3 className="font-bold">{page.name}</h3><span className={`px-2 py-0.5 rounded text-xs ${allUp ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>{allUp ? 'OPERATIONAL' : 'DEGRADED'}</span></div>
-              <p className="text-sm text-gray-400 mb-2">https://pages.pulsegrid.io/{page.slug}</p>
+              <p className="text-sm text-gray-400 mb-2">{window.location.origin}/status/{page.slug}</p>
               <div className="flex items-center gap-4 text-xs text-gray-500">
                 <span>🔴 {pageMonitors.filter(m => m.status === 'down').length} down</span>
                 <span>🟢 {pageMonitors.filter(m => m.status !== 'down').length} up</span>
@@ -1416,33 +1416,63 @@ const StatusPagesPage = () => {
 };
 
 // Report Preview Content Component
-const ReportPreviewContent = ({ activeReport, monitors, selectedMonitors }) => {
-  const reportMonitors = activeReport === 'custom'
-    ? selectedMonitors.map(id => monitors.find(m => m.id === id)).filter(Boolean)
-    : monitors;
+// Compute the inclusive [from, to] date range (YYYY-MM-DD) for a report type.
+const reportBounds = (type, dateFrom, dateTo) => {
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  const end = dateTo ? new Date(dateTo + 'T00:00:00Z').getTime() : Date.now();
+  let start;
+  if (dateFrom) start = new Date(dateFrom + 'T00:00:00Z').getTime();
+  else if (type === 'daily') start = end - MS_PER_DAY;
+  else if (type === 'weekly') start = end - 7 * MS_PER_DAY;
+  else if (type === 'monthly') start = end - 30 * MS_PER_DAY;
+  else start = end - 30 * MS_PER_DAY;
+  const s = new Date(start); s.setUTCHours(0, 0, 0, 0);
+  const e = new Date(end); e.setUTCHours(0, 0, 0, 0);
+  return { from: s.toISOString().slice(0, 10), to: e.toISOString().slice(0, 10) };
+};
+
+// Report Preview Content — range-based (reads reportData from getReportRange).
+const ReportPreviewContent = ({ activeReport, monitors, selectedMonitors, reportData, reportLoading }) => {
+  const perMonitor = reportData ? (activeReport === 'custom' ? reportData.perMonitor.filter(m => selectedMonitors.includes(m.id)) : reportData.perMonitor) : [];
   const periodLabel = activeReport === 'daily' ? 'Yesterday' : activeReport === 'weekly' ? 'Last 7 Days' : activeReport === 'monthly' ? 'Last 30 Days' : 'Custom Range';
-  const uptimes = reportMonitors.map(m => m.uptimePercentage).filter(u => typeof u === 'number' && isFinite(u));
-  const avgUptime = uptimes.length > 0 ? (uptimes.reduce((a, u) => a + u, 0) / uptimes.length).toFixed(1) : null;
-  const avgResponse = reportMonitors.length > 0 ? Math.round(reportMonitors.reduce((a, m) => a + (m.avgResponseMs || 0), 0) / reportMonitors.length) : 0;
-  const downCount = reportMonitors.filter(m => m.status === 'down').length;
+  const rangeLabel = reportData ? (reportData.from + ' → ' + reportData.to) : '';
+  const totals = { checks: 0, passed: 0, outageCount: 0, outageMinutes: 0, incidentCount: 0 };
+  for (const m of perMonitor) { totals.checks += m.checks; totals.passed += m.passed; totals.outageCount += m.outageCount; totals.outageMinutes += m.outageMinutes; totals.incidentCount += m.incidentCount; }
+  const avgUptime = perMonitor.length ? (perMonitor.reduce((a, m) => a + (m.uptimePercentage || 0), 0) / perMonitor.length).toFixed(1) : null;
+  const avgResponse = perMonitor.length ? Math.round(perMonitor.reduce((a, m) => a + (m.avgResponseMs || 0), 0) / perMonitor.length) : 0;
+  const downCount = perMonitor.filter(m => m.status === 'down').length;
+  const formatOutage = (mins) => { const m2 = Number(mins) || 0; return Math.floor(m2 / 60) + 'h ' + (m2 % 60).toString().padStart(2, '0') + 'm'; };
+
+  if (reportLoading) return <div className="text-sm text-gray-400">Loading report data…</div>;
+  if (!perMonitor.length) return <div className="text-sm text-gray-400">No data for this range.</div>;
 
   return (
     <div>
-      <div className="text-sm text-gray-400 mb-3">{periodLabel} • {reportMonitors.length} monitors</div>
-      <div className="grid grid-cols-2 gap-4 text-sm">
+      <div className="text-sm text-gray-400 mb-3">{periodLabel} • {perMonitor.length} monitors{rangeLabel ? ' • ' + rangeLabel : ''}</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
         <div><span className="text-gray-400">Avg Uptime</span><div className="font-bold text-green-400">{avgUptime !== null ? avgUptime + '%' : 'No data'}</div></div>
+        <div><span className="text-gray-400">Total Checks</span><div className="font-bold">{totals.checks}</div></div>
         <div><span className="text-gray-400">Down Monitors</span><div className={`font-bold ${downCount > 0 ? 'text-red-400' : 'text-green-400'}`}>{downCount}</div></div>
         <div><span className="text-gray-400">Avg Response</span><div className="font-bold">{avgResponse}ms</div></div>
-        <div><span className="text-gray-400">Total Monitors</span><div className="font-bold">{reportMonitors.length}</div></div>
       </div>
-      {reportMonitors.length > 0 && (
+      <div className="mt-4">
+        <div className="text-sm text-gray-400 mb-2">Monitors</div>
+        <div className="max-h-40 overflow-y-auto space-y-1">
+          {perMonitor.map(m => {
+    const uptime = m.checks > 0 ? (m.uptimePercentage || 0).toFixed(2) + '%' : 'No data';
+    return (<div key={m.id} className="flex justify-between text-sm py-1 px-2 bg-black/30 rounded"><span>{m.name}</span><span className={m.status === 'down' ? 'text-red-400' : 'text-green-400'}>{m.status === 'down' ? 'DOWN' : (m.status || 'pending') === 'pending' ? 'NOT CHECKED' : 'UP'}</span><span className="text-gray-500">{uptime}</span></div>);
+  })}
+        </div>
+      </div>
+      {totals.outageCount > 0 || totals.incidentCount > 0 && (
         <div className="mt-4">
-          <div className="text-sm text-gray-400 mb-2">Monitors</div>
+          <div className="text-sm text-gray-400 mb-2">Outages / Incidents</div>
           <div className="max-h-40 overflow-y-auto space-y-1">
-            {reportMonitors.map(m => (
+            {perMonitor.filter(m => m.outageCount > 0 || m.incidentCount > 0).map(m => (
               <div key={m.id} className="flex justify-between text-sm py-1 px-2 bg-black/30 rounded">
                 <span>{m.name}</span>
-                <span className={m.status === 'down' ? 'text-red-400' : 'text-green-400'}>{m.status === 'down' ? 'DOWN' : 'UP'}</span>
+                <span className="text-gray-400">{m.outageCount} outages • {formatOutage(m.outageMinutes)}</span>
+                <span className={m.incidentCount ? 'text-red-400' : 'text-gray-500'}>{m.incidentCount} incidents</span>
               </div>
             ))}
           </div>
@@ -1453,13 +1483,11 @@ const ReportPreviewContent = ({ activeReport, monitors, selectedMonitors }) => {
 };
 
 // Send Report Email
-const sendReportEmail = async (activeReport, monitors, selectedMonitors) => {
-  const reportMonitors = activeReport === 'custom'
-    ? selectedMonitors.map(id => monitors.find(m => m.id === id)).filter(Boolean)
-    : monitors;
-  if (reportMonitors.length === 0) { alert('No monitors to include in report'); return; }
+const sendReportEmail = async (activeReport, monitors, selectedMonitors, dateFrom, dateTo) => {
+  const monitorIds = activeReport === 'custom' ? selectedMonitors : null;
+  const bounds = reportBounds(activeReport, dateFrom, dateTo);
   try {
-    const result = await callMonitoringApi({ action: 'sendReportEmail', reportType: activeReport, monitorIds: reportMonitors.map(m => m.id) });
+    const result = await callMonitoringApi({ action: 'sendReportEmail', reportType: activeReport, dateFrom: bounds.from, dateTo: bounds.to, monitorIds });
     alert('Report sent to ' + (result.to || auth.currentUser?.email || 'your email'));
   } catch (err) { alert('Failed to send report: ' + (err.message || '')); }
 };
@@ -1474,6 +1502,8 @@ const ReportsPage = () => {
   const [selectedMonitors, setSelectedMonitors] = useState([]);
   const [showPreview, setShowPreview] = useState(false);
   const [activeReport, setActiveReport] = useState(null);
+  const [reportData, setReportData] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
     if (!auth.currentUser) { navigate('landing'); return; }
@@ -1481,15 +1511,32 @@ const ReportsPage = () => {
     return () => unsub();
   }, [navigate]);
 
-  const generateReportHTML = (reportType, monitorList) => {
-    const now = new Date().toLocaleString();
+  const formatOutage = (mins) => {
+    const m = Number(mins) || 0;
+    return Math.floor(m / 60) + 'h ' + (m % 60).toString().padStart(2, '0') + 'm';
+  };
+
+  const fetchReport = async (reportType, monitorIds) => {
+    const bounds = reportBounds(reportType, dateFrom, dateTo);
+    setReportLoading(true);
+    try {
+      const data = await callMonitoringApi({ action: 'getReportRange', reportType, dateFrom: bounds.from, dateTo: bounds.to, monitorIds });
+      setReportData(data);
+    } catch (e) {
+      toast('error', 'Report failed: ' + (e.message || ''));
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const generateReportHTML = (reportType, monitorList, bounds) => {
     const periodLabel = reportType === 'daily' ? 'Yesterday' : reportType === 'weekly' ? 'Last 7 Days' : reportType === 'monthly' ? 'Last 30 Days' : 'Custom Range';
-    const uptimes = monitorList.map(m => m.uptimePercentage).filter(u => typeof u === 'number' && isFinite(u));
-    const avgUptime = uptimes.length > 0 ? (uptimes.reduce((a, u) => a + u, 0) / uptimes.length).toFixed(2) : 'No data';
-    const avgResponse = monitorList.length > 0 ? Math.round(monitorList.reduce((a, m) => a + (m.avgResponseMs || 0), 0) / monitorList.length) : 0;
-    const totalChecks = monitorList.reduce((a, m) => a + (Number(m.uptimeChecksTotal) || 0), 0);
-    const failedChecks = monitorList.reduce((a, m) => a + Math.max(0, (Number(m.uptimeChecksTotal) || 0) - (Number(m.uptimeChecksPassed) || 0)), 0);
-    const downMonitors = monitorList.filter(m => m.status === 'down');
+    const totals = { checks: 0, passed: 0, outageCount: 0, outageMinutes: 0, incidentCount: 0 };
+    for (const m of monitorList) { totals.checks += m.checks; totals.passed += m.passed; totals.outageCount += m.outageCount; totals.outageMinutes += m.outageMinutes; totals.incidentCount += m.incidentCount; }
+    const avgUptime = monitorList.length ? (monitorList.reduce((a, m) => a + (m.uptimePercentage || 0), 0) / monitorList.length).toFixed(2) : 'No data';
+    const avgResponse = monitorList.length ? Math.round(monitorList.reduce((a, m) => a + (m.avgResponseMs || 0), 0) / monitorList.length) : 0;
+    const now = new Date().toLocaleString();
+    const rangeLabel = bounds ? (bounds.from + ' → ' + bounds.to) : '';
 
     let html = `
 <!DOCTYPE html>
@@ -1500,7 +1547,7 @@ const ReportsPage = () => {
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #050508; color: #E8E8F0; padding: 40px; }
-    .report-container { max-width: 800px; margin: 0 auto; background: #0D0D18; border-radius: 16px; overflow: hidden; }
+    .report-container { max-width: 900px; margin: 0 auto; background: #0D0D18; border-radius: 16px; overflow: hidden; }
     .header { background: linear-gradient(135deg, #00F5FF 0%, #0088AA 100%); padding: 40px; text-align: center; }
     .header h1 { font-size: 36px; color: #000; margin-bottom: 8px; }
     .header p { color: #333; font-size: 14px; }
@@ -1516,6 +1563,7 @@ const ReportsPage = () => {
     .status-up { color: #39FF14; }
     .status-down { color: #FF3366; }
     .footer { padding: 20px 40px; text-align: center; color: #666; font-size: 12px; }
+    .nodata { color: #888; font-style: italic; }
     @media print { body { background: #fff; color: #000; } .report-container { box-shadow: none; } }
   </style>
 </head>
@@ -1523,19 +1571,19 @@ const ReportsPage = () => {
   <div class="report-container">
     <div class="header">
       <h1>PulseGrid</h1>
-      <p>Performance Report - ${periodLabel}</p>
+      <p>Performance Report - ${periodLabel}${rangeLabel ? ' (' + rangeLabel + ')' : ''}</p>
     </div>
-    
+
     <div class="section">
       <h2>Overview</h2>
       <div class="stats-grid">
         <div class="stat-box">
-          <div class="value">${uptimes.length > 0 ? avgUptime + '%' : 'No data'}</div>
+          <div class="value">${avgUptime !== 'No data' ? avgUptime + '%' : 'No data'}</div>
           <div class="label">Avg Uptime</div>
         </div>
         <div class="stat-box">
-          <div class="value">${totalChecks > 0 ? failedChecks : 'No data'}</div>
-          <div class="label">${totalChecks > 0 ? 'Failed Checks (of ' + totalChecks + ')' : 'No checks recorded'}</div>
+          <div class="value">${totals.checks}</div>
+          <div class="label">Total Checks</div>
         </div>
         <div class="stat-box">
           <div class="value">${avgResponse}ms</div>
@@ -1556,78 +1604,55 @@ const ReportsPage = () => {
             <th>Monitor Name</th>
             <th>URL</th>
             <th>Uptime</th>
-            <th>Response Time</th>
+            <th>Checks</th>
+            <th>Avg Response</th>
+            <th>Outages</th>
+            <th>Incidents</th>
             <th>Status</th>
           </tr>
         </thead>
         <tbody>
-          ${monitorList.map(m => `
-          <tr>
+          ${monitorList.map(m => {
+    const uptime = m.checks > 0 ? (m.uptimePercentage || 0).toFixed(2) + '%' : 'No data';
+    return `<tr>
             <td><strong>${m.name}</strong></td>
             <td style="color:#888;font-size:12px;">${(m.url || '').substring(0, 30)}</td>
-            <td class="status-up">${typeof m.uptimePercentage === 'number' ? m.uptimePercentage.toFixed(2) + '%' : 'No data'}</td>
+            <td class="${m.status === 'down' ? 'status-down' : 'status-up'} nodata">${uptime}</td>
+            <td>${m.checks}</td>
             <td>${m.avgResponseMs || 0}ms</td>
-            <td class="${m.status === 'down' ? 'status-down' : 'status-up'}">${m.status === 'down' ? 'DOWN' : 'UP'}</td>
-          </tr>
-          `).join('')}
+            <td class="${m.outageCount ? 'status-down' : 'status-up'}">${m.outageCount}</td>
+            <td>${m.incidentCount}</td>
+            <td class="${m.status === 'down' ? 'status-down' : 'status-up'}">${m.status === 'down' ? 'DOWN' : (m.status || 'pending') === 'pending' ? 'NOT CHECKED' : 'UP'}</td>
+          </tr>`;
+  }).join('')}
         </tbody>
       </table>
+      ${monitorList.length === 0 ? '<p class="nodata">No monitors in this report.</p>' : ''}
     </div>
 
     <div class="section">
-      <h2>Checks with Downtime</h2>
-      ${downMonitors.length > 0 ? `
+      <h2>Outages &amp; Incidents</h2>
       <table>
         <thead>
           <tr>
             <th>Monitor</th>
-            <th>Uptime</th>
-            <th>Downtime</th>
             <th>Outages</th>
-            <th>Response</th>
+            <th>Downtime</th>
+            <th>Incidents</th>
           </tr>
         </thead>
         <tbody>
-          ${downMonitors.map(m => `
+          ${monitorList.filter(m => m.outageCount > 0 || m.incidentCount > 0).map(m => `
           <tr>
             <td><strong>${m.name}</strong></td>
-            <td class="status-down">${(m.uptimePercentage || 0).toFixed(2)}%</td>
-            <td>0h 00m 00s</td>
-            <td>0</td>
-            <td>${m.avgResponseMs || 0}ms</td>
+            <td>${m.outageCount}</td>
+            <td>${formatOutage(m.outageMinutes)}</td>
+            <td>${m.incidentCount}</td>
           </tr>
           `).join('')}
         </tbody>
       </table>
-      ` : '<p style="color:#39FF14;">✓ No downtime recorded</p>'}
-    </div>
-
-    <div class="section">
-      <h2>Checks without Downtime</h2>
-      ${monitorList.filter(m => m.status !== 'down').length > 0 ? `
-      <table>
-        <thead>
-          <tr>
-            <th>Monitor</th>
-            <th>Uptime</th>
-            <th>Downtime</th>
-            <th>Outages</th>
-            <th>Response</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${monitorList.filter(m => m.status !== 'down').map(m => `
-          <tr>
-            <td><strong>${m.name}</strong></td>
-            <td class="status-up">${typeof m.uptimePercentage === 'number' ? m.uptimePercentage.toFixed(2) + '%' : 'No data'}</td>
-            <td>0h 00m 00s</td>
-            <td>0</td>
-            <td>${m.avgResponseMs || 0}ms</td>
-          </tr>
-          `).join('')}
-        </tbody>
-      </table>
-      ` : '<p style="color:#FF3366;">No monitors without downtime</p>'}
+      ${monitorList.every(m => m.outageCount === 0 && m.incidentCount === 0) ? '<p class="nodata">✓ No outages or incidents in this range.</p>' : ''}
     </div>
 
     <div class="footer">
@@ -1639,17 +1664,22 @@ const ReportsPage = () => {
     return html;
   };
 
-  const handleDownload = (reportType) => {
-    const allMonitors = monitors;
-    const reportData = { type: reportType, monitors: allMonitors, generatedAt: new Date().toISOString() };
-    const htmlContent = generateReportHTML(reportType, allMonitors);
+  const handleDownload = async (reportType) => {
+    const monitorIds = reportType === 'custom' ? selectedMonitors : null;
+    await fetchReport(reportType, monitorIds);
+    if (!reportData) return;
+    const bounds = reportBounds(reportType, dateFrom, dateTo);
+    const monitorList = reportType === 'custom' ? (reportData.perMonitor.filter(m => selectedMonitors.includes(m.id))) : reportData.perMonitor;
+    const htmlContent = generateReportHTML(reportType, monitorList, bounds);
     const blob = new Blob([htmlContent], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = `pulsegrid-${reportType}-report.html`; a.click();
     toast('success', `Downloaded ${reportType} report`);
   };
 
-  const handleView = (reportType) => {
+  const handleView = async (reportType) => {
+    const monitorIds = reportType === 'custom' ? selectedMonitors : null;
+    await fetchReport(reportType, monitorIds);
     setActiveReport(reportType);
     setShowPreview(true);
   };
@@ -1658,15 +1688,11 @@ const ReportsPage = () => {
     if (selectedMonitors.length === 0) { toast('error', 'Select at least one monitor'); return; }
     setActiveReport('custom');
     setShowPreview(true);
+    handleView('custom');
   };
 
   const downloadCustomReport = () => {
-    const selectedData = selectedMonitors.map(mid => monitors.find(m => m.id === mid)).filter(Boolean);
-    const htmlContent = generateReportHTML('custom', selectedData);
-    const blob = new Blob([htmlContent], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'pulsegrid-custom-report.html'; a.click();
-    toast('success', 'Downloaded custom report');
+    handleDownload('custom');
   };
 
   const toggleMonitor = (mid) => {
@@ -1674,8 +1700,9 @@ const ReportsPage = () => {
   };
 
   const getReportForPreview = () => {
-    if (activeReport === 'custom') return selectedMonitors.map(mid => monitors.find(m => m.id === mid)).filter(Boolean);
-    return monitors;
+    if (!reportData) return [];
+    if (activeReport === 'custom') return reportData.perMonitor.filter(m => selectedMonitors.includes(m.id));
+    return reportData.perMonitor;
   };
 
   if (loading) return <div className="p-6 flex justify-center"><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div></div>;
@@ -1696,7 +1723,7 @@ const ReportsPage = () => {
             <div className="text-cyan-400 mb-3">{card.icon}</div>
             <h3 className="font-bold mb-1">{card.title}</h3>
             <p className="text-sm text-gray-400 mb-4">{card.desc}</p>
-            <div className="flex gap-2"><button onClick={() => handleDownload(card.id)} className="btn-ghost text-sm">📥 Download</button><button onClick={() => handleView(card.id)} className="btn-ghost text-sm">👁 View</button></div>
+            <div className="flex gap-2"><button onClick={() => handleDownload(card.id)} className="btn-ghost text-sm" disabled={reportLoading}>📥 Download</button><button onClick={() => handleView(card.id)} className="btn-ghost text-sm" disabled={reportLoading}>👁 View</button></div>
           </div>
         ))}
       </div>
@@ -1723,8 +1750,8 @@ const ReportsPage = () => {
           <div className="card-glass p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4"><h2 className="text-xl font-bold">Report Preview</h2><button onClick={() => setShowPreview(false)} className="text-gray-400 hover:text-white">✕</button></div>
             <div className="space-y-4">
-              <ReportPreviewContent activeReport={activeReport} monitors={monitors} selectedMonitors={selectedMonitors} />
-              <div className="flex gap-2"><button onClick={() => handleDownload(activeReport || 'custom')} className="btn-primary">📥 Download HTML</button><button onClick={() => sendReportEmail(activeReport, monitors, selectedMonitors)} className="btn-ghost">📧 Email Report</button></div>
+              <ReportPreviewContent activeReport={activeReport} monitors={monitors} selectedMonitors={selectedMonitors} reportData={reportData} reportLoading={reportLoading} />
+              <div className="flex gap-2"><button onClick={() => handleDownload(activeReport || 'custom')} className="btn-primary" disabled={reportLoading}>📥 Download HTML</button><button onClick={() => sendReportEmail(activeReport, monitors, selectedMonitors)} className="btn-ghost" disabled={reportLoading}>📧 Email Report</button></div>
             </div>
           </div>
         </div>
@@ -1732,680 +1759,21 @@ const ReportsPage = () => {
     </div>
   );
 };
+
 
 // API Docs Page
 const APIDocsPage = () => {
-  const { toast, navigate, setCurrentPage, confirmModal, setConfirmModal } = useContext(NavigationContext);
-  const [activeTab, setActiveTab] = useState('your-api');
-  const [activeDocSection, setActiveDocSection] = useState('what-is-api');
-  const [codeTab, setCodeTab] = useState('curl');
-  const [apiKey, setApiKey] = useState(null);
-  const [showKey, setShowKey] = useState(false);
-  const [testingApi, setTestingApi] = useState(false);
-  const [testResult, setTestResult] = useState(null);
-  const [apiUsage, setApiUsage] = useState({ requestsToday: 0, dailyLimit: 1000 });
-
-  useEffect(() => { if (!auth.currentUser) { navigate('landing'); return; } }, [navigate]);
-
-  useEffect(() => {
-    const loadApiKey = async () => {
-      const doc = await db.collection('users').doc(auth.currentUser.uid).get();
-      if (doc.exists && doc.data().apiKey) {
-        setApiKey(doc.data().apiKey);
-        setApiUsage(doc.data().apiUsage || { requestsToday: 0, dailyLimit: 1000 });
-      }
-    };
-    loadApiKey();
-  }, []);
-
-  const scrollToSection = (id) => {
-    setActiveDocSection(id);
-    const el = document.getElementById('doc-' + id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const copyKey = () => {
-    navigator.clipboard.writeText(apiKey || 'pg_live_' + auth.currentUser?.uid?.slice(0, 12));
-    toast('success', 'API key copied!');
-  };
-
-  const regenerateKey = async () => {
-    const newKey = 'pg_live_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    setConfirmModal({
-      title: 'Regenerate API Key?',
-      message: 'Your old API key will stop working immediately. Any applications using it will break.',
-      onConfirm: async () => {
-        setConfirmModal(null);
-        await db.collection('users').doc(auth.currentUser.uid).update({ apiKey: newKey, apiUsage: { requestsToday: 0, dailyLimit: 1000 } });
-        setApiKey(newKey);
-        setApiUsage({ requestsToday: 0, dailyLimit: 1000 });
-        toast('success', 'New API key generated!');
-      },
-      danger: true,
-      confirmText: 'Regenerate',
-      cancelText: 'Cancel'
-    });
-  };
-
-  const testApi = async () => {
-    setTestingApi(true);
-    setTestResult(null);
-    try {
-      const monitorsSnap = await db.collection('monitors').where('userId', '==', auth.currentUser.uid).limit(5).get();
-      const monitors = monitorsSnap.docs.map(d => ({ id: d.id, name: d.data().name, status: d.data().status }));
-      setTestResult({ success: true, data: { success: true, monitors, total: monitors.length } });
-      await db.collection('users').doc(auth.currentUser.uid).update({ 'apiUsage.requestsToday': (apiUsage.requestsToday || 0) + 1 });
-      setApiUsage(prev => ({ ...prev, requestsToday: (prev.requestsToday || 0) + 1 }));
-    } catch (err) {
-      setTestResult({ success: false, data: { success: false, error: err.message, code: 'TEST_FAILED' } });
-    }
-    setTestingApi(false);
-  };
-
-  const navItems = [
-    { id: 'what-is-api', label: 'What is an API?' },
-    { id: 'what-is-pulsegrid-api', label: "What is PulseGrid's API?" },
-    { id: 'who-should-use', label: 'Who Should Use This?' },
-    { id: 'getting-started', label: 'Getting Started', sub: true },
-    { id: 'make-first-request', label: '→ Make Your First Request' },
-    { id: 'understanding-responses', label: '→ Understanding Responses' },
-    { id: 'authentication', label: 'Authentication' },
-    { id: 'endpoints', label: 'Endpoints', sub: true },
-    { id: 'list-monitors', label: '→ List Monitors' },
-    { id: 'create-monitor', label: '→ Create Monitor' },
-    { id: 'get-monitor', label: '→ Get Monitor' },
-    { id: 'update-monitor', label: '→ Update Monitor' },
-    { id: 'delete-monitor', label: '→ Delete Monitor' },
-    { id: 'get-stats', label: '→ Get Monitor Stats' },
-    { id: 'list-incidents', label: '→ List Incidents' },
-    { id: 'webhooks', label: 'Webhooks', sub: true },
-    { id: 'webhooks-intro', label: '→ What are Webhooks?' },
-    { id: 'webhook-setup', label: '→ Setting Up Webhooks' },
-    { id: 'webhook-events', label: '→ Webhook Events' },
-    { id: 'webhook-payload', label: '→ Webhook Payload' },
-    { id: 'error-codes', label: 'Error Codes' },
-    { id: 'rate-limits', label: 'Rate Limits' },
-    { id: 'need-help', label: 'Need Help?' },
-  ];
-
-  const YourApiTab = () => (
-    <div className="space-y-6">
-      <div className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Your API Key</h2>
-          <button onClick={regenerateKey} className="text-xs text-red-400 hover:text-red-300">Regenerate</button>
-        </div>
-        <p className="text-gray-400 text-sm">Use this key to authenticate API requests.</p>
-        <div className="flex gap-2">
-          <div className="flex-1 p-3 bg-[#0A0A0F] border border-gray-700 rounded-lg font-mono text-sm flex items-center gap-2">
-            <span className="text-cyan-400 flex-1">{showKey ? (apiKey || 'pg_live_' + auth.currentUser?.uid?.slice(0, 12) + '...') : '••••••••••••••••••••••••••••••••'}</span>
-            <button onClick={() => setShowKey(!showKey)} className="text-gray-500 hover:text-white">{showKey ? '🙈' : '👁️'}</button>
-            <button onClick={copyKey} className="text-gray-500 hover:text-white">📋</button>
-          </div>
-        </div>
-        <div className="p-3 border border-red-500/50 bg-red-900/20 rounded-lg">
-          <p className="text-sm text-red-400">🔒 Never share your API key. If exposed, regenerate it immediately.</p>
-        </div>
-      </div>
-
-      <div className="card-glass p-6 space-y-4">
-        <h2 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Usage</h2>
-        <div className="grid md:grid-cols-3 gap-4">
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <div className="text-2xl font-bold text-cyan-400">{apiUsage.requestsToday}</div>
-            <div className="text-sm text-gray-400">Requests Today</div>
-          </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <div className="text-2xl font-bold text-green-400">{apiUsage.dailyLimit.toLocaleString()}</div>
-            <div className="text-sm text-gray-400">Daily Limit</div>
-          </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <div className="text-2xl font-bold text-purple-400">{Math.round((1 - apiUsage.requestsToday / apiUsage.dailyLimit) * 100)}%</div>
-            <div className="text-sm text-gray-400">Remaining</div>
-          </div>
-        </div>
-        <div className="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
-          <div className="bg-cyan-500 h-full" style={{ width: Math.min(100, (apiUsage.requestsToday / apiUsage.dailyLimit) * 100) + '%' }} />
-        </div>
-      </div>
-
-      <div className="card-glass p-6 space-y-4">
-        <h2 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Test Your API</h2>
-        <p className="text-gray-400 text-sm">Click the button below to make a test request to the API.</p>
-        <button onClick={testApi} disabled={testingApi} className="btn-primary">
-          {testingApi ? 'Testing...' : '▶ Test API'}
-        </button>
-        {testResult && (
-          <div className={`p-4 rounded-lg font-mono text-xs overflow-x-auto ${testResult.success ? 'bg-[#0A0A0F] border border-green-500/30' : 'bg-[#0A0A0F] border border-red-500/30'}`}>
-            <pre style={{ color: testResult.success ? '#00FF88' : '#FF3366' }}>{JSON.stringify(testResult.data, null, 2)}</pre>
-          </div>
-        )}
-      </div>
-
-      <div className="card-glass p-6 space-y-4">
-        <h2 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Quick Start</h2>
-        <p className="text-gray-400 text-sm">Copy this code to get started:</p>
-        <div className="flex gap-2 mb-3">{['curl', 'JavaScript', 'Python'].map(t => (<button key={t} onClick={() => setCodeTab(t.toLowerCase())} className={`px-3 py-1 rounded text-sm ${codeTab === t.toLowerCase() ? 'bg-cyan-600 text-white' : 'bg-gray-800 text-gray-400'}`}>{t}</button>))}</div>
-        <div className="p-4 bg-[#0A0A0F] border border-cyan-500/20 rounded-lg font-mono text-xs overflow-x-auto">
-          {codeTab === 'curl' && <div className="text-gray-300">curl https://api.pulsegrid.io/v1/monitors -H "Authorization: Bearer {apiKey || 'YOUR_API_KEY'}"</div>}
-          {codeTab === 'javascript' && <div className="text-gray-300">const res = await fetch('https://api.pulsegrid.io/v1/monitors', {'{'}headers:{'{'}Authorization: 'Bearer {apiKey || 'YOUR_API_KEY'}'{'}'}{'}'});<br/>const data = await res.json();</div>}
-          {codeTab === 'python' && <div className="text-gray-300">import requests<br/>headers = {'{'}'Authorization': 'Bearer {apiKey || 'YOUR_API_KEY'}'{'}'}<br/>res = requests.get('https://api.pulsegrid.io/v1/monitors', headers=headers)<br/>print(res.json())</div>}
-        </div>
-      </div>
-    </div>
-  );
-
-  const GuideTab = () => (
-    <div className="grid lg:grid-cols-4 gap-6">
-      <div className="lg:col-span-1">
-        <nav className="sticky top-6 space-y-0.5 text-sm">
-          {navItems.map(n => (
-            <button key={n.id} onClick={() => scrollToSection(n.id)} className={`w-full text-left px-3 py-1.5 rounded-lg ${activeDocSection === n.id ? 'bg-cyan-900/50 text-cyan-400 border-l-2 border-cyan-500' : n.sub ? 'text-white font-medium mt-3 pt-2 border-t border-gray-800' : 'text-gray-400 hover:text-gray-300 hover:bg-gray-800/50'} ${n.label.startsWith('→') ? 'pl-6' : ''}`}>{n.label}</button>
-          ))}
-        </nav>
-      </div>
-      <div className="lg:col-span-3 space-y-8 overflow-hidden">
-        <div id="doc-what-is-api" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>What is an API?</h2>
-          <p className="text-gray-300 leading-relaxed">An API (Application Programming Interface) lets your code talk to PulseGrid directly — no clicking buttons needed.</p>
-          <p className="text-gray-400">You send a request, get JSON data back. Simple as that.</p>
-          <div className="p-4 bg-[#0A0A0F] border border-cyan-500/20 rounded-lg font-mono text-sm" style={{color:'#00FF88'}}>{'{"name":"My API","status":"up","responseTime":245}'}</div>
-        </div>
-
-        <div id="doc-what-is-pulsegrid-api" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>What Can You Do?</h2>
-          <div className="grid md:grid-cols-2 gap-3">
-            {[{ icon: '🤖', title: 'Automate Monitors', desc: 'Create monitors when you deploy services.' },
-              { icon: '📊', title: 'Custom Dashboards', desc: 'Pull data into your own tools.' },
-              { icon: '🔗', title: 'Integrations', desc: 'Connect to Notion, Slack, etc.' },
-              { icon: '🚨', title: 'Custom Alerts', desc: 'Build your own alerting logic.' }
-            ].map((c, i) => (
-              <div key={i} className="p-4 bg-gray-900/50 rounded-lg border border-gray-800"><div className="text-xl mb-1">{c.icon}</div><div className="font-medium">{c.title}</div><div className="text-xs text-gray-500">{c.desc}</div></div>
-            ))}
-          </div>
-        </div>
-
-        <div id="doc-make-first-request" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h3 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Make Your First Request</h3>
-          <p className="text-gray-400">Fetch all your monitors:</p>
-          <div className="p-4 bg-[#0A0A0F] border border-cyan-500/20 rounded-lg font-mono text-xs overflow-x-auto">
-            <div className="text-gray-300">curl https://api.pulsegrid.io/v1/monitors -H "Authorization: Bearer YOUR_KEY"</div>
-          </div>
-          <p className="text-gray-400">Switch to the "Your API" tab to test with your actual key!</p>
-        </div>
-
-        <div id="doc-authentication" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>Authentication</h2>
-          <div className="p-3 bg-gray-900 rounded-lg font-mono text-sm">Authorization: Bearer pg_live_xxxxxxxx</div>
-        </div>
-
-        <div id="doc-list-monitors" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <div className="flex items-center gap-3"><span className="px-2 py-1 bg-cyan-600 text-white rounded text-xs font-bold">GET</span><span className="font-mono">/v1/monitors</span></div>
-          <h3 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>List Monitors</h3>
-          <table className="w-full text-xs"><thead><tr className="bg-gray-800"><th className="p-2 text-left">Param</th><th className="p-2 text-left">Description</th></tr></thead><tbody className="text-gray-400"><tr><td className="p-2">status</td><td className="p-2">Filter: "up", "down", "slow"</td></tr><tr><td className="p-2">limit</td><td className="p-2">Max results (default 50)</td></tr></tbody></table>
-        </div>
-
-        <div id="doc-create-monitor" className="card-glass p-6 space-y-4 border-l-4 border-green-500">
-          <div className="flex items-center gap-3"><span className="px-2 py-1 bg-green-600 text-white rounded text-xs font-bold">POST</span><span className="font-mono">/v1/monitors</span></div>
-          <h3 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Create Monitor</h3>
-          <table className="w-full text-xs"><thead><tr className="bg-gray-800"><th className="p-2 text-left">Field</th><th className="p-2 text-left">Required</th><th className="p-2 text-left">Description</th></tr></thead><tbody className="text-gray-400"><tr><td className="p-2">name</td><td className="p-2">Yes</td><td className="p-2">Monitor name</td></tr><tr><td className="p-2">url</td><td className="p-2">Yes</td><td className="p-2">URL to monitor</td></tr><tr><td className="p-2">intervalSeconds</td><td className="p-2">No</td><td className="p-2">Check frequency (default 300)</td></tr></tbody></table>
-        </div>
-
-        <div id="doc-webhooks-intro" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>Webhooks</h2>
-          <p className="text-gray-300">Webhooks let PulseGrid notify YOUR server when something happens.</p>
-          <p className="text-gray-400">Instead of you asking "is it down?" every minute, we call YOU when it goes down.</p>
-        </div>
-
-        <div id="doc-webhook-events" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h3 className="text-xl font-bold" style={{ fontFamily: 'Syne' }}>Webhook Events</h3>
-          <table className="w-full text-xs"><thead><tr className="bg-gray-800"><th className="p-2 text-left">Event</th><th className="p-2 text-left">When</th></tr></thead><tbody className="text-gray-400"><tr><td className="p-2">monitor.down</td><td className="p-2">Monitor fails</td></tr><tr><td className="p-2">monitor.recovered</td><td className="p-2">Comes back up</td></tr><tr><td className="p-2">incident.created</td><td className="p-2">New incident</td></tr></tbody></table>
-        </div>
-
-        <div id="doc-error-codes" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>Error Codes</h2>
-          <table className="w-full text-xs"><thead><tr className="bg-gray-800"><th className="p-2 text-left">Code</th><th className="p-2 text-left">Meaning</th></tr></thead><tbody className="text-gray-400"><tr><td className="p-2">UNAUTHORIZED</td><td className="p-2">Invalid API key</td></tr><tr><td className="p-2">NOT_FOUND</td><td className="p-2">Resource doesn't exist</td></tr><tr><td className="p-2">RATE_LIMITED</td><td className="p-2">Too many requests</td></tr></tbody></table>
-        </div>
-
-        <div id="doc-rate-limits" className="card-glass p-6 space-y-4 border-l-4 border-cyan-500">
-          <h2 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>Rate Limits</h2>
-          <table className="w-full text-xs"><thead><tr className="bg-gray-800"><th className="p-2 text-left">Plan</th><th className="p-2 text-left">Per Day</th></tr></thead><tbody className="text-gray-400"><tr><td className="p-2">Free</td><td className="p-2">1,000</td></tr><tr><td className="p-2">Pro</td><td className="p-2">20,000</td></tr></tbody></table>
-        </div>
-      </div>
-    </div>
-  );
-
+  const { navigate } = useContext(NavigationContext);
+  useEffect(() => { if (!auth.currentUser) { navigate("landing"); return; } }, [navigate]);
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2"><h1 className="text-2xl font-bold">API</h1><span className="text-xs bg-cyan-900 text-cyan-400 px-2 py-0.5 rounded">Docs</span></div>
-        <div className="flex bg-gray-900 rounded-lg p-1">
-          <button onClick={() => setActiveTab('your-api')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'your-api' ? 'bg-cyan-600 text-white' : 'text-gray-400 hover:text-white'}`}>Your API</button>
-          <button onClick={() => setActiveTab('guide')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'guide' ? 'bg-cyan-600 text-white' : 'text-gray-400 hover:text-white'}`}>Guide</button>
-        </div>
+      <div className="card-glass p-10 text-center max-w-md mx-auto">
+        <div className="text-cyan-400 mb-6 flex justify-center">{ICONS.zap}</div>
+        <h2 className="text-2xl font-bold mb-4">Public API</h2>
+        <p className="text-gray-400 mb-6">The PulseGrid public API is coming soon.</p>
+        <p className="text-sm text-gray-500 mb-8">API key generation, endpoints, and documentation will be available here when the public API launches.</p>
+        <button onClick={() => navigate("settings")} className="btn-primary">Back to Settings</button>
       </div>
-      {activeTab === 'your-api' ? <YourApiTab /> : <GuideTab />}
-    </div>
-  );
-};
-
-const navItems = [
-    { id: 'what-is-api', label: 'What is an API?' },
-    { id: 'what-is-pulsegrid-api', label: "What is PulseGrid's API?" },
-    { id: 'who-should-use', label: 'Who Should Use This?' },
-    { id: 'getting-started', label: 'Getting Started', sub: true },
-    { id: 'get-api-key', label: '→ Get Your API Key' },
-    { id: 'make-first-request', label: '→ Make Your First Request' },
-    { id: 'understanding-responses', label: '→ Understanding Responses' },
-    { id: 'authentication', label: 'Authentication' },
-    { id: 'endpoints', label: 'Endpoints', sub: true },
-    { id: 'list-monitors', label: '→ List Monitors' },
-    { id: 'create-monitor', label: '→ Create Monitor' },
-    { id: 'get-monitor', label: '→ Get Monitor' },
-    { id: 'update-monitor', label: '→ Update Monitor' },
-    { id: 'delete-monitor', label: '→ Delete Monitor' },
-    { id: 'get-stats', label: '→ Get Monitor Stats' },
-    { id: 'list-incidents', label: '→ List Incidents' },
-    { id: 'webhooks', label: 'Webhooks', sub: true },
-    { id: 'webhooks-intro', label: '→ What are Webhooks?' },
-    { id: 'webhook-setup', label: '→ Setting Up Webhooks' },
-    { id: 'webhook-events', label: '→ Webhook Events' },
-    { id: 'webhook-payload', label: '→ Webhook Payload' },
-    { id: 'error-codes', label: 'Error Codes' },
-    { id: 'rate-limits', label: 'Rate Limits' },
-    { id: 'need-help', label: 'Need Help?' },
-];
-
-// Monitor Detail Page
-const MonitorDetailPage = ({ monitorId }) => {
-  const { toast, navigate } = useContext(NavigationContext);
-  const [monitor, setMonitor] = useState(null);
-  const [checks, setChecks] = useState([]);
-  const [incidents, setIncidents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [testLoading, setTestLoading] = useState(false);
-  const [testResult, setTestResult] = useState(null);
-  const [showTestModal, setShowTestModal] = useState(false);
-
-  useEffect(() => {
-    if (!auth.currentUser) { navigate('landing'); return; }
-    const loadData = async () => {
-      try {
-        if (!monitorId) { toast('error', 'Monitor not found'); navigate('monitors'); return; }
-        const doc = await db.collection('monitors').doc(monitorId).get();
-        if (!doc.exists || doc.data().userId !== auth.currentUser.uid) { toast('error', 'Monitor not found'); navigate('monitors'); return; }
-        setMonitor({ id: doc.id, ...doc.data() });
-        setLoading(false);
-      } catch (err) { toast('error', 'Failed to load monitor'); navigate('monitors'); }
-    };
-    loadData();
-  }, [monitorId, navigate, toast]);
-
-  const handlePause = async () => {
-    if (!monitor) return;
-    const newStatus = monitor.isPaused ? 'pending' : 'paused';
-    await db.collection('monitors').doc(monitor.id).update({ isPaused: !monitor.isPaused, status: newStatus });
-    setMonitor({ ...monitor, isPaused: !monitor.isPaused, status: newStatus });
-    toast('success', monitor.isPaused ? 'Monitor resumed' : 'Monitor paused');
-  };
-
-  const handleDelete = async () => {
-    setConfirmModal({ title: 'Delete monitor?', message: 'This will permanently delete this monitor and all its check history.', onConfirm: async () => { setConfirmModal(null); await db.collection('monitors').doc(monitor.id).delete(); toast('success', 'Monitor deleted'); navigate('monitors'); }, danger: true, confirmText: 'Delete', cancelText: 'Cancel' });
-  };
-
-  const handleTestNow = async () => {
-    if (!monitor) return;
-    setTestLoading(true);
-    setShowTestModal(true);
-    setTestResult(null);
-    try {
-      const r = await callMonitoringApi({ action: 'checkMonitor', monitorId: monitor.id });
-      const rr = r.result || {};
-      const fullLoad = (rr.checks && rr.checks.fullLoad) || {};
-      setTestResult({ status: fullLoad.statusCode || (rr.status === 'down' ? 'FAILED' : 200), time: rr.responseTimeMs || 0, ok: rr.status !== 'down', checks: rr.checks || {} });
-    } catch (err) {
-      setTestResult({ status: 'FAILED', time: 0, ok: false, error: err.message });
-    }
-    setTestLoading(false);
-  };
-
-  if (loading) return <div className="p-6 flex justify-center"><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div></div>;
-
-  const getStatusColor = (s) => s === 'up' ? '#39FF14' : s === 'down' ? '#FF3366' : s === 'slow' ? '#FFB800' : '#6B6B8A';
-  const getStatusClass = (s) => !s || s === 'up' || s === 'pending' ? 'up' : s === 'down' ? 'down' : s === 'slow' ? 'slow' : 'paused';
-
-  const uptime24h = typeof monitor?.uptimePercentage === 'number' ? monitor.uptimePercentage.toFixed(2) : null;
-  const uptime30d = uptime24h;
-  // Real per-entry response chart + per-day uptime grid, both from checkHistory only
-  const history = (monitor?.checkHistory || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time));
-  const chartPoints = history.slice(-24).map(h => ({ time: new Date(h.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), status: h.status || 'unknown', response: h.responseTimeMs || 0 }));
-  const dayMap = {};
-  history.forEach(h => {
-    const key = new Date(h.time).toISOString().slice(0, 10);
-    if (!dayMap[key]) dayMap[key] = { total: 0, up: 0 };
-    dayMap[key].total++;
-    if (h.status !== 'down') dayMap[key].up++;
-  });
-  const dayGrid = Object.keys(dayMap).sort().slice(-90).map(date => ({ date, uptime: dayMap[date].total > 0 ? (dayMap[date].up / dayMap[date].total) * 100 : 100 }));
-  const avgResponse = monitor?.avgResponseMs || 0;
-
-  const tabs = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'performance', label: 'Performance' },
-    { id: 'incidents', label: 'Incidents' },
-    { id: 'rum', label: 'Real User Monitoring' },
-    { id: 'history', label: 'Response History' },
-    { id: 'settings', label: 'Settings' }
-  ];
-
-  return (
-    <div className="p-6 space-y-6">
-      <button onClick={() => navigate('monitors')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">{ICONS.chevronLeft} Monitors</button>
-      
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold" style={{ fontFamily: 'Syne' }}>{monitor?.name}</h1>
-          <p className="text-sm text-gray-400 font-mono">{monitor?.url}</p>
-          {monitor?.tags?.length > 0 && (
-            <div className="flex gap-1 mt-2">
-              {monitor.tags.map((t, i) => <span key={i} className="px-2 py-0.5 bg-cyan-900/50 text-cyan-400 rounded-full text-xs">{t}</span>)}
-            </div>
-          )}
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <button onClick={handleTestNow} disabled={testLoading} className="btn-primary">{testLoading ? 'Testing...' : '▶ Test Now'}</button>
-          <button onClick={() => navigate('monitors')} className="btn-ghost">✏️ Edit</button>
-          <button onClick={handlePause} className={`btn-ghost ${monitor?.isPaused ? 'text-green-400' : ''}`}>{monitor?.isPaused ? '▶ Resume' : '⏸ Pause'}</button>
-          <button onClick={handleDelete} className="btn-ghost text-red-400">🗑️ Delete</button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div className="card-glass p-4">
-          <div className="text-xs text-gray-400 mb-1">Current Status</div>
-          <span className={`status-badge ${getStatusClass(monitor?.status)}`}>{monitor?.status === 'pending' || !monitor?.status ? 'UP' : (monitor?.status || 'UP').toUpperCase()}</span>
-        </div>
-        <div className="card-glass p-4">
-          <div className="text-xs text-gray-400 mb-1">Uptime 24h</div>
-          <div className="text-xl font-bold text-green-400">{uptime24h !== null ? uptime24h + '%' : 'No data'}</div>
-        </div>
-        <div className="card-glass p-4">
-          <div className="text-xs text-gray-400 mb-1">Uptime 30d</div>
-          <div className="text-xl font-bold text-green-400">{uptime30d !== null ? uptime30d + '%' : 'No data'}</div>
-        </div>
-        <div className="card-glass p-4">
-          <div className="text-xs text-gray-400 mb-1">Avg Response</div>
-          <div className="text-xl font-bold text-cyan-400">{avgResponse}ms</div>
-        </div>
-        <div className="card-glass p-4">
-          <div className="text-xs text-gray-400 mb-1">Incidents</div>
-          <div className="text-xl font-bold">{incidents.length}</div>
-        </div>
-      </div>
-
-      <div className="flex gap-2 border-b border-gray-700 overflow-x-auto">
-        {tabs.map(t => (
-          <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-4 py-2 text-sm whitespace-nowrap ${activeTab === t.id ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-400'}`}>{t.label}</button>
-        ))}
-      </div>
-
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">Response Time (24h)</h3>
-            {chartPoints.length > 0 ? (
-              <div className="h-40 flex items-end gap-1">
-                {chartPoints.map((p, i) => (
-                  <div key={i} title={`${p.time} — ${p.status}${p.response ? ` (${p.response}ms)` : ''}`} className={`flex-1 ${p.status === 'down' ? 'bg-red-500/70' : p.status === 'slow' ? 'bg-amber-500/70' : 'bg-cyan-500/60'}`} style={{ height: `${Math.max(10, Math.min(100, p.response / 10))}%` }}></div>
-                ))}
-              </div>
-            ) : (
-              <div className="h-40 flex items-center justify-center text-gray-500 text-sm">No checks recorded yet — run a check to see real response times</div>
-            )}
-            <div className="flex justify-between text-xs text-gray-500 mt-2">
-              <span>{chartPoints[0]?.time || '—'}</span><span>{chartPoints[Math.floor(chartPoints.length / 2)]?.time || ''}</span><span>{chartPoints[chartPoints.length - 1]?.time || ''}</span>
-            </div>
-          </div>
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">Last 90 Days</h3>
-            {dayGrid.length > 0 ? (
-              <div className="grid grid-cols-13 gap-1">
-                {dayGrid.map((d, i) => (
-                  <div key={i} title={d.date} className="aspect-square rounded-sm" style={{ background: d.uptime >= 99.9 ? '#39FF14' : d.uptime >= 95 ? '#FFB800' : '#FF3366' }}></div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-gray-500 text-sm">No check history yet — days appear here after checks run</div>
-            )}
-          </div>
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">SLA Tracking</h3>
-            <div className="grid md:grid-cols-3 gap-4">
-              <div><div className="text-sm text-gray-400">Uptime</div><div className="text-2xl font-bold text-green-400">{uptime30d !== null ? uptime30d + '%' : 'No data'}</div></div>
-              <div><div className="text-sm text-gray-400">SLA Target</div><div className="text-2xl font-bold">{monitor?.slaTarget || 99.9}%</div></div>
-              <div><div className="text-sm text-gray-400">Status</div><div className={`text-xl font-bold ${uptime30d === null ? 'text-gray-400' : parseFloat(uptime30d) >= (monitor?.slaTarget || 99.9) ? 'text-green-400' : 'text-red-400'}`}>{uptime30d === null ? 'NO DATA' : parseFloat(uptime30d) >= (monitor?.slaTarget || 99.9) ? '✅ MEETING SLA' : '❌ BELOW SLA'}</div></div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'performance' && (
-        <div className="space-y-6">
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">Performance Grade</h3>
-            <div className="flex items-center gap-4">
-              <div className="text-6xl font-bold text-green-400">A</div>
-              <div><div className="text-2xl font-bold">95/100</div><div className="text-sm text-gray-400">Based on response time (40pts) + uptime (40pts) + consistency (20pts)</div></div>
-            </div>
-          </div>
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">Timing Breakdown</h3>
-            {[{ l: 'DNS Lookup', t: 12 }, { l: 'TCP Connect', t: 24 }, { l: 'TLS Handshake', t: 45 }, { l: 'TTFB', t: 78 }, { l: 'Content Download', t: 23 }].map(x => (
-              <div key={x.l} className="flex items-center gap-4 mb-3">
-                <span className="w-28 text-sm text-gray-400">{x.l}</span>
-                <div className="flex-1 h-4 bg-gray-800 rounded overflow-hidden"><div className="h-full bg-cyan-500" style={{ width: `${x.t}%` }}></div></div>
-                <span className="text-sm w-12">{x.t}ms</span>
-              </div>
-            ))}
-            <div className="flex items-center gap-4 mt-4 pt-3 border-t border-gray-700">
-              <span className="w-28 font-bold">Total</span>
-              <div className="flex-1 h-4 bg-gray-800 rounded"><div className="h-full bg-green-500" style={{ width: '18%' }}></div></div>
-              <span className="font-bold">182ms</span>
-            </div>
-          </div>
-          <div className="card-glass p-6">
-            <h3 className="font-bold mb-4">Recommendations</h3>
-            <p className="text-green-400 text-sm">✅ Your endpoint is performing well. No issues found.</p>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'incidents' && (
-        <div className="card-glass p-6">
-          <h3 className="font-bold mb-4">Incidents</h3>
-          {incidents.length === 0 ? (
-            <p className="text-center text-gray-400 py-8">🎉 No incidents! This monitor has been running smoothly.</p>
-          ) : (
-            <div className="space-y-4">
-              {incidents.map(inc => {
-                const checkResults = inc.checkResults || {};
-                const checks = checkResults;
-                const failedChecks = [];
-                const passedChecks = [];
-                
-                if (checks.connectivity?.passed === false) failedChecks.push('Connectivity — ' + (checks.connectivity.error || 'Failed'));
-                else if (checks.connectivity) passedChecks.push('Connectivity');
-                
-                if (checks.fullLoad?.passed === false) failedChecks.push('Full page load — ' + (checks.fullLoad.error || 'Failed'));
-                else if (checks.fullLoad) passedChecks.push('Full page load');
-                
-                if (checks.contentValidation?.passed === false) failedChecks.push('Content — ' + (checks.contentValidation.issues?.join('; ') || 'Failed'));
-                else if (checks.contentValidation) passedChecks.push('Content');
-                
-                if (checks.linkValidation?.broken > 0) failedChecks.push('Links — ' + checks.broken + ' of ' + checks.checked + ' broken');
-                else if (checks.linkValidation) passedChecks.push('Links');
-                
-                if (checks.ssl?.valid === false || checks.ssl?.daysUntilExpiry < 30) failedChecks.push('SSL — ' + (checks.ssl.daysUntilExpiry < 30 ? 'Expiring in ' + checks.ssl.daysUntilExpiry + ' days' : 'Invalid'));
-                else if (checks.ssl) passedChecks.push('SSL');
-                
-                if (checks.dns?.resolved === false) failedChecks.push('DNS — ' + (checks.dns.error || 'Failed'));
-                else if (checks.dns) passedChecks.push('DNS');
-                
-                const duration = inc.resolvedAt && inc.createdAt ? Math.round((inc.resolvedAt.toDate() - inc.createdAt.toDate()) / 60000) + 'min' : 'Ongoing';
-                const created = inc.createdAt?.toDate?.() || new Date();
-                const timeStr = created.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' EAT';
-                
-                return (
-                  <div key={inc.id} className="border border-gray-700 rounded-lg overflow-hidden">
-                    <div className={`flex items-center justify-between px-4 py-3 ${inc.isResolved ? 'bg-gray-800' : 'bg-red-900/30'}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">{inc.isResolved ? '✅' : '🔴'}</span>
-                        <span className="font-medium">{inc.isResolved ? 'Resolved' : 'CRITICAL'}</span>
-                      </div>
-                      <div className="text-xs text-gray-400">{timeStr} — Duration: {duration}</div>
-                    </div>
-                    
-                    <div className="p-4 bg-[#0D0D18]">
-                      <div className="text-cyan-400 font-medium mb-2">"{inc.title || inc.reason || 'Downtime'}"</div>
-                      
-                      {inc.description && (
-                        <div className="mb-4">
-                          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">What happened</div>
-                          <p className="text-sm text-gray-300">{inc.description}</p>
-                        </div>
-                      )}
-                      
-                      {inc.affectedLocations && (
-                        <div className="mb-4">
-                          <div className="text-xs text-gray-500 uppercase tracking-wide mb-2">Affected locations</div>
-                          <div className={`${inc.isResolved ? 'text-green-400' : 'text-red-400'} block mb-1`}>❌ {inc.affectedLocations}</div>
-                          {inc.workingLocations && <div className="text-green-400">✅ {inc.workingLocations}</div>}
-                        </div>
-                      )}
-                      
-                      {failedChecks.length > 0 && (
-                        <div className="mb-4">
-                          <div className="text-xs text-gray-500 uppercase tracking-wide mb-2">Checks that failed</div>
-                          {failedChecks.map((c, i) => (
-                            <div key={i} className="text-red-400 text-sm flex items-center gap-2">❌ {c}</div>
-                          ))}
-                          {passedChecks.map((c, i) => (
-                            <div key={i} className="text-green-400 text-sm flex items-center gap-2">✅ {c}</div>
-                          ))}
-                        </div>
-                      )}
-                      
-                      {inc.timeline?.length > 0 && (
-                        <div className="mb-4">
-                          <div className="text-xs text-gray-500 uppercase tracking-wide mb-2">Timeline</div>
-                          {inc.timeline.map((t, i) => (
-                            <div key={i} className="text-gray-400 text-sm flex gap-2">
-                              <span className="text-cyan-400">{t.time?.toDate?.().toLocaleTimeString?.('en-GB', { hour: '2-digit', minute: '2-digit' }) || t.time}</span>
-                              <span>— {t.event}</span>
-                              {t.detail && <span className="text-gray-500">({t.detail})</span>}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      
-                      <div className="flex gap-3 mt-4 pt-3 border-t border-gray-700">
-                        <button className="text-xs text-cyan-400 hover:text-cyan-300">Add Note</button>
-                        <button className="text-xs text-gray-400 hover:text-white">Download Report</button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'rum' && (
-        <div className="card-glass p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <h3 className="font-bold">Real User Monitoring</h3>
-            <span className="px-2 py-0.5 bg-purple-600 text-xs rounded">🔒 PRO</span>
-          </div>
-          <p className="text-sm text-gray-400 mb-4">Paste this script before the {'</body>'} tag on your website to track real visitor load times.</p>
-          <div className="bg-gray-900 p-4 rounded-lg font-mono text-xs overflow-x-auto mb-4">
-            {`<script>
-(function() {
-  var t = Date.now();
-  window.addEventListener('load', function() {
-    fetch('https://api.pulsegrid.io/rum/${monitor?.id}', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        loadTime: Date.now() - t,
-        url: location.href,
-        timestamp: new Date().toISOString()
-      })
-    });
-  });
-})();
-</script>`}
-          </div>
-          <button className="btn-ghost text-sm">Copy Code</button>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div><div className="text-xs text-gray-400">Active Sessions</div><div className="text-xl font-bold">0</div></div>
-            <div><div className="text-xs text-gray-400">Avg Load Time</div><div className="text-xl font-bold">—</div></div>
-            <div><div className="text-xs text-gray-400">Pageviews 24h</div><div className="text-xl font-bold">0</div></div>
-            <div><div className="text-xs text-gray-400">Apdex</div><div className="text-xl font-bold">—</div></div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'history' && (
-        <div className="card-glass p-6">
-          <h3 className="font-bold mb-4">Response History</h3>
-          <div className="space-y-2">
-            {history.length > 0 ? history.slice().reverse().slice(0, 20).map((h, i) => (
-              <div key={i} className="flex items-center justify-between p-3 bg-gray-900 rounded-lg">
-                <span className="text-sm">{new Date(h.time).toLocaleString()}</span>
-                <span className={`text-sm ${h.status === 'down' ? 'text-red-400' : h.status === 'slow' ? 'text-amber-400' : 'text-green-400'}`}>{(h.status || 'up').toUpperCase()}</span>
-                <span className="text-cyan-400 text-sm">{h.responseTimeMs ? h.responseTimeMs + 'ms' : '—'}</span>
-              </div>
-            )) : <div className="text-gray-500 text-sm">No checks recorded yet</div>}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'settings' && (
-        <div className="card-glass p-6 space-y-4">
-          <h3 className="font-bold mb-4">Settings</h3>
-          <div><label className="block text-sm text-gray-400">Name</label><input value={monitor?.name || ''} className="input-field w-full" /></div>
-          <div><label className="block text-sm text-gray-400">URL</label><input value={monitor?.url || ''} className="input-field w-full" /></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><label className="block text-sm text-gray-400">Method</label><select className="input-field w-full"><option>GET</option></select></div>
-            <div><label className="block text-sm text-gray-400">Interval</label><select className="input-field w-full"><option>300</option></select></div>
-          </div>
-          <button className="btn-primary">Save Changes</button>
-        </div>
-      )}
-
-      {showTestModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="card-glass p-6 max-w-lg w-full">
-            <h2 className="text-xl font-bold mb-4">Test Result — {monitor?.name}</h2>
-            {testLoading ? (
-              <div className="text-center py-8"><div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto"></div><p className="mt-4 text-gray-400">Testing endpoint...</p></div>
-            ) : testResult ? (
-              <>
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div><div className="text-sm text-gray-400">Status</div><div className={`font-bold ${testResult.ok ? 'text-green-400' : 'text-red-400'}`}>{testResult.status}{testResult.ok ? ' OK' : ''}{testResult.error ? ' — ' + testResult.error : ''}</div></div>
-                  <div><div className="text-sm text-gray-400">Response Time</div><div className="text-cyan-400 font-bold">{testResult.time}ms</div></div>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={handleTestNow} className="btn-primary flex-1">🔄 Run Again</button>
-                  <button onClick={() => setShowTestModal(false)} className="btn-ghost flex-1">Close</button>
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -2418,13 +1786,10 @@ const SettingsPage = () => {
   const [fullName, setFullName] = useState(userData?.fullName || '');
   const [companyName, setCompanyName] = useState(userData?.companyName || '');
   const [timezone, setTimezone] = useState(userData?.timezone || 'Africa/Nairobi');
-  const [apiKey, setApiKey] = useState('pg_live_●●●●●●●●●●●●●●●');
-  const [showApiKey, setShowApiKey] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState({ emailDown: true, emailRecover: true, dailyDigest: false, weeklyReport: false, monthlySLA: false });
   const [quietHours, setQuietHours] = useState(false);
   const [quietFrom, setQuietFrom] = useState('23:00');
   const [quietTo, setQuietTo] = useState('07:00');
-  const [deleteConfirm, setDeleteConfirm] = useState('');
 
   useEffect(() => {
     if (!auth.currentUser) { navigate('landing'); return; }
@@ -2447,7 +1812,6 @@ const SettingsPage = () => {
     } catch (err) { toast('error', 'Failed to save settings'); }
   };
 
-  const copyApiKey = () => { navigator.clipboard.writeText('pg_live_' + auth.currentUser?.uid?.slice(0, 8)); toast('success', '✅ Copied!'); };
   const handleLogout = async () => { setConfirmModal({ title: 'Log out?', message: 'Are you sure you want to log out of PulseGrid?', onConfirm: async () => { setConfirmModal(null); await auth.signOut(); toast('info', 'Logged out'); }, danger: true, confirmText: 'Log Out', cancelText: 'Cancel' }); };
 
   const pauseAllMonitors = async () => {
@@ -2455,7 +1819,20 @@ const SettingsPage = () => {
   };
 
   const exportData = async () => {
-    const data = { user: userData, exportedAt: new Date().toISOString() };
+    const uid = auth.currentUser.uid;
+    const [userSnap, monitorSnap, incidentSnap, pageSnap] = await Promise.all([
+      db.collection('users').doc(uid).get(),
+      db.collection('monitors').where('userId', '==', uid).get(),
+      db.collection('incidents').where('userId', '==', uid).get(),
+      db.collection('statusPages').where('userId', '==', uid).get(),
+    ]);
+    const data = {
+      user: userSnap.exists ? { id: userSnap.id, ...userSnap.data() } : null,
+      monitors: monitorSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      incidents: incidentSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      statusPages: pageSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      exportedAt: new Date().toISOString(),
+    };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'pulsegrid-data.json'; a.click();
@@ -2463,11 +1840,23 @@ const SettingsPage = () => {
   };
 
   const deleteAccount = async () => {
-    if (deleteConfirm !== 'DELETE MY ACCOUNT') { toast('error', 'Type DELETE MY ACCOUNT to confirm'); return; }
-    await db.collection('users').doc(auth.currentUser.uid).delete();
-    await auth.currentUser.delete();
-    toast('info', 'Account deleted.');
-    navigate('landing');
+    setConfirmModal({
+      title: 'Delete Account?',
+      message: 'This permanently deletes your account, all monitors, incidents, status pages, and profile data. This cannot be undone.',
+      danger: true,
+      confirmText: 'Delete My Account',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        setConfirmModal(null);
+        try {
+          await callMonitoringApi({ action: 'deleteAccount' });
+          toast('info', 'Account deleted.');
+          navigate('landing');
+        } catch (err) {
+          toast('error', 'Delete failed: ' + (err.message || ''));
+        }
+      },
+    });
   };
 
   const sections = [
@@ -2475,7 +1864,7 @@ const SettingsPage = () => {
     { id: 'team', label: 'Team', icon: ICONS.user, pro: true },
     { id: 'billing', label: 'Billing', icon: ICONS.file },
     { id: 'notifications', label: 'Notifications', icon: ICONS.bell },
-    { id: 'api', label: 'API Access', icon: ICONS.zap, pro: true },
+    { id: 'api', label: 'API Access', icon: ICONS.zap },
     { id: 'danger', label: 'Danger Zone', icon: ICONS.x }
   ];
 
@@ -2535,12 +1924,12 @@ const SettingsPage = () => {
           )}
           {activeSection === 'api' && (
             <div>
-              <div className="flex items-center gap-2 mb-4"><h2 className="text-xl font-bold">API Access</h2><span className="text-xs bg-purple-600 px-2 py-0.5 rounded">🔒 PRO</span></div>
-              <p className="text-sm text-gray-400 mb-4">Use your API key to integrate PulseGrid with your systems.</p>
-              <div className="space-y-4 mb-6">
-                <div><label className="block text-sm text-gray-400 mb-1">Your API Key</label><div className="flex gap-2"><input value={showApiKey ? auth.currentUser?.uid?.slice(0, 16) || 'pg_live_abc123def456' : apiKey} className="input-field flex-1" disabled /><button onClick={() => setShowApiKey(!showApiKey)} className="btn-ghost">{showApiKey ? '👁 Hide' : '👁 Show'}</button><button onClick={copyApiKey} className="btn-ghost">📋 Copy</button></div></div>
+              <div className="card-glass p-10 text-center">
+                <div className="text-cyan-400 mb-6 flex justify-center">{ICONS.zap}</div>
+                <h2 className="text-2xl font-bold mb-4">Public API</h2>
+                <p className="text-gray-400 mb-6">The PulseGrid public API is coming soon.</p>
+                <p className="text-sm text-gray-500">API key generation, endpoints, and documentation will be available here when the public API launches. No fake keys are shown.</p>
               </div>
-              <div className="p-4 bg-gray-900 rounded-lg font-mono text-xs">curl -H YOUR_KEY https://api.pulsegrid.io/v1/monitors</div>
             </div>
           )}
           {activeSection === 'danger' && (
@@ -2551,9 +1940,8 @@ const SettingsPage = () => {
                 <button onClick={exportData} className="btn-ghost w-full text-left">📦 Export All Data</button>
                 <div className="p-4 border border-red-500/30 rounded-lg">
                   <div className="text-red-400 font-bold mb-2">Delete Account</div>
-                  <p className="text-sm text-gray-400 mb-3">This permanently deletes your account and all data.</p>
-                  <input value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} placeholder="Type DELETE MY ACCOUNT" className="input-field w-full mb-2" />
-                  <button onClick={deleteAccount} disabled={deleteConfirm !== 'DELETE MY ACCOUNT'} className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg disabled:opacity-50">🗑️ Delete Account</button>
+                  <p className="text-sm text-gray-400 mb-3">This permanently deletes your account and all data. This cannot be undone.</p>
+                  <button onClick={deleteAccount} className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg">🗑️ Delete Account</button>
                 </div>
               </div>
             </div>
@@ -2565,6 +1953,84 @@ const SettingsPage = () => {
 };
 
 // Main App
+// Public Status Page — viewable by anyone, no login required.
+// Reads the denormalized publicStatus/<slug> document written by the server.
+const PublicStatusPage = ({ slug }) => {
+  const [data, setData] = useState(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!slug) { setLoading(false); setNotFound(true); return; }
+    const unsub = db.collection('publicStatus').doc(slug).onSnapshot((doc) => {
+      if (!doc.exists || !doc.data().isPublished) { setNotFound(true); setLoading(false); return; }
+      setData({ id: doc.id, ...doc.data() });
+      setLoading(false);
+    }, () => { setNotFound(true); setLoading(false); });
+    return () => unsub();
+  }, [slug]);
+
+  if (loading) return (<div className="min-h-screen flex items-center justify-center p-6"><div className="card-glass p-8"><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div><h3 className="text-gray-400">Loading status page…</h3></div></div>);
+  if (notFound || !data) return (<div className="min-h-screen flex items-center justify-center p-6"><div className="card-glass p-8 text-center"><h2 className="text-red-400 font-bold">Status page not found</h2><p className="text-gray-400">This status page is unpublished or does not exist.</p></div></div>);
+
+  const overall = data.monitors.length ? (data.monitors.some(m => m.status === 'down') ? 'degraded' : 'operational') : 'no data';
+  return (
+    <div className="min-h-screen p-6" style={{ background: data.brandColor ? data.brandColor + '0a' : 'var(--bg-primary)' }}>
+      <div className="max-w-3xl mx-auto">
+        <div className="card-glass p-8 rounded-2xl border" style={{ borderTop: `4px solid ${data.brandColor || '#00F5FF'}` }}>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-bold">{data.name}</h1>
+              <p className="text-gray-400 text-sm">{data.companyDescription || 'Status page'}</p>
+            </div>
+            <div className={`px-3 py-1 rounded-full text-xs font-bold ${overall === 'operational' ? 'bg-green-500/20 text-green-400 border border-green-500' : 'bg-red-500/20 text-red-400 border border-red-500'}`}>{overall === 'operational' ? '✅ Operational' : '⚠️ Degraded'}</div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="p-4 bg-gray-900/50 rounded-lg">
+              <div className="text-2xl font-bold text-cyan-400">{data.monitors.length}</div><div className="text-xs text-gray-400">Monitors</div>
+            </div>
+            <div className="p-4 bg-gray-900/50 rounded-lg">
+              <div className="text-2xl font-bold text-green-400">{data.monitors.filter(m => m.status !== 'down').length}</div><div className="text-xs text-gray-400">Up</div>
+            </div>
+            <div className="p-4 bg-gray-900/50 rounded-lg">
+              <div className="text-2xl font-bold text-red-400">{data.monitors.filter(m => m.status === 'down').length}</div><div className="text-xs text-gray-400">Down</div>
+            </div>
+          </div>
+          <div className="mb-6">
+            <h3 className="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wider">Monitor Status</h3>
+            <div className="space-y-2">
+              {data.monitors.map((m) => (
+                <div key={m.id} className="flex items-center justify-between p-3 bg-gray-900/40 rounded-lg">
+                  <span className="text-sm">{m.name}</span>
+                  <span className={`px-2 py-0.5 rounded text-xs ${m.status === 'down' ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>{m.status === 'down' ? 'DOWN' : 'UP'}</span>
+                </div>
+              ))}
+              {data.monitors.length === 0 && <p className="text-gray-400 text-sm">No monitors configured.</p>}
+            </div>
+          </div>
+          {data.openIncidents.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-red-400 mb-3 uppercase tracking-wider">Open Incidents</h3>
+              <div className="space-y-2">
+                {data.openIncidents.map((inc) => (
+                  <div key={inc.title + inc.monitorId} className="p-3 bg-red-900/20 rounded-lg border border-red-900/50">
+                    <div className="flex items-center gap-2 mb-1"><span className="text-xs font-bold text-red-400">{inc.incidentType}</span><span className="text-xs text-gray-400">{new Date(inc.createdAt || 0).toLocaleDateString()}</span></div>
+                    <div className="text-sm font-medium">{inc.title}</div>
+                    {inc.description && <p className="text-xs text-gray-400 mt-1">{inc.description}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="pt-4 border-t border-gray-800/50 text-xs text-gray-500">
+            Updated {new Date(data.updatedAt).toLocaleString()} • Powered by PulseGrid
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const App = () => {
   const [currentPage, setCurrentPage] = useState('landing');
   const [toastData, setToastData] = useState(null);
@@ -2574,9 +2040,10 @@ const App = () => {
   const [confirmModal, setConfirmModal] = useState(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [statusSlug, setStatusSlug] = useState(null);
 
   const toast = (type, message) => setToastData({ type, message });
-  const pageTitles = { landing: 'Welcome', login: 'Sign In', signup: 'Sign Up', verifyemail: 'Verify Email', dashboard: 'Dashboard', monitors: 'My Monitors', addmonitor: 'Add Monitor', monitor: 'Monitor Details', statuspages: 'Status Pages', reports: 'Reports', settings: 'Settings', apidocs: 'API Docs' };
+  const pageTitles = { landing: 'Welcome', login: 'Sign In', signup: 'Sign Up', verifyemail: 'Verify Email', dashboard: 'Dashboard', monitors: 'My Monitors', addmonitor: 'Add Monitor', monitor: 'Monitor Details', statuspages: 'Status Pages', statusview: 'Status Page', reports: 'Reports', settings: 'Settings', apidocs: 'API Docs' };
   
   const navigate = (page) => {
     setCurrentPage(page);
@@ -2594,6 +2061,14 @@ const App = () => {
     if (typeof firebase === 'undefined') { setTimeout(() => setLoading(false), 1000); return; }
 
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      // Public status page route: viewable without login.
+      const statusMatch = window.location.pathname.match(/^\/status\/([^/?#]+)/);
+      if (statusMatch) {
+        setCurrentPage('status-view');
+        setStatusSlug(statusMatch[1]);
+        setLoading(false);
+        return;
+      }
       if (user) {
         try {
           const doc = await db.collection('users').doc(user.uid).get();
@@ -2610,7 +2085,14 @@ const App = () => {
             setUserData(newUserData);
           }
         } catch (err) { console.error('Error loading user data:', err); }
-        setCurrentPage('dashboard');
+        // Block the dashboard until the email is verified. Google sign-in is
+        // inherently verified (emailVerified === true), so it passes straight
+        // through. Anonymous users are not blocked.
+        if (!user.isAnonymous && !user.emailVerified) {
+          setCurrentPage('verify-email');
+        } else {
+          setCurrentPage('dashboard');
+        }
       } else {
         setUserData(null);
         setCurrentPage('landing');
@@ -2638,7 +2120,7 @@ const App = () => {
   if (loading) return (<div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-primary)' }}><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div></div>);
 
   const isLoggedIn = !!auth.currentUser;
-  const isPublicPage = ['landing', 'login', 'signup', 'verify-email'].includes(currentPage);
+  const isPublicPage = ['landing', 'login', 'signup', 'verify-email', 'status-view'].includes(currentPage);
   const showApp = isLoggedIn && !isPublicPage;
 
   return (
@@ -2666,6 +2148,7 @@ const App = () => {
         {currentPage === 'landing' && !isLoggedIn && <LandingPage />}
         {(currentPage === 'login' || currentPage === 'signup') && !isLoggedIn && <AuthPage initialTab={currentPage} />}
         {currentPage === 'verify-email' && auth.currentUser && <EmailVerificationScreen email={auth.currentUser.email} onResend={handleResendVerification} onContinue={handleVerifyContinue} onBack={() => auth.signOut()} resendCooldown={resendCooldown} />}
+        {currentPage === 'status-view' && <PublicStatusPage slug={statusSlug} />}
         {showApp && (
           <div className="flex">
             <div className="mobile-header">
