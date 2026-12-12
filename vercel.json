@@ -5,6 +5,7 @@
   "framework": null,
   "routes": [
     { "src": "/api/monitor", "dest": "/api/monitor.js" },
+    { "src": "/dist/(.*)", "dest": "/dist/$1" },
     { "src": "/status/(.*)", "dest": "/" },
     { "src": "/(.*)", "dest": "/" }
   ]
