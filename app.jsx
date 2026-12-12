@@ -1,6 +1,13 @@
+// React / charting libraries (bundled by esbuild)
+import React from 'react';
+import ReactDOM from 'react-dom';
+import * as Recharts from 'recharts';
+
 // Firebase imports (loaded from CDN)
 const { useState, useEffect, useRef, createContext, useContext } = React;
 const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = Recharts;
+
+const firebase = window.firebase;
 
 // Confirm Modal
 const ConfirmModal = ({ open, title, message, onConfirm, onCancel, confirmText = 'Confirm', cancelText = 'Cancel', danger = false }) => {

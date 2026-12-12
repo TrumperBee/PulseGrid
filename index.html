@@ -9,16 +9,11 @@
   <!-- Leaflet Maps -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Firebase SDKs -->
+  <!-- Firebase SDKs (client compat, loaded as window.firebase global) -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-  <!-- React (production builds) -->
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/recharts@2.15.0/umd/Recharts.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Bundled app (esbuild, minified, production) -->
+  <!-- Bundled app (esbuild, minified, production — includes React + Recharts) -->
   <script src="/dist/app.js"></script>
 </head>
 <body>

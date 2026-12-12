@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npx esbuild app.jsx --bundle --minify --outfile=dist/app.js --external:react --external:react-dom --external:recharts --external:firebase --external:prop-types",
+  "buildCommand": "npx esbuild app.jsx --bundle --minify --outfile=dist/app.js --external:firebase",
   "outputDirectory": ".",
   "installCommand": "npm install --prefix . --no-audit --no-fund",
   "framework": null,
