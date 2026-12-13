@@ -2201,4 +2201,10 @@ const App = () => {
   );
 };
 
-createRoot(document.getElementById('root')).render(<App />);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    createRoot(document.getElementById('root')).render(<App />);
+  });
+} else {
+  createRoot(document.getElementById('root')).render(<App />);
+}
