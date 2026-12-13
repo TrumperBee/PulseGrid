@@ -239,6 +239,7 @@ const CodeBlock = ({ code, color = '#E8E8F0' }) => (
 
 // Chart data derived ONLY from real check history (no random/fake points)
 const buildChartDataFromHistory = (monitors) => {
+  if (!monitors) return [];
   const history = [];
   monitors.forEach(m => (m.checkHistory || []).forEach(h => history.push(h)));
   history.sort((a, b) => new Date(a.time) - new Date(b.time));
