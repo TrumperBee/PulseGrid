@@ -551,9 +551,10 @@ const Dashboard = () => {
   useEffect(() => {
     if (!auth?.currentUser) return;
     const loadData = async () => {
+      let monitorsList;
       try {
         const mSnap = await db.collection('monitors').where('userId', '==', auth.currentUser.uid).get();
-        const monitorsList = mSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+        monitorsList = mSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
         setMonitors(monitorsList);
         const up = monitorsList.filter(m => m.status === 'up' || m.status === 'pending' || !m.status).length;
         const down = monitorsList.filter(m => m.status === 'down').length;
