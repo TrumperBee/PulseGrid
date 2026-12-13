@@ -1,12 +1,9 @@
 {
   "buildCommand": "npx esbuild app.jsx --bundle --minify --outfile=dist/app.js --external:firebase",
   "outputDirectory": ".",
-  "installCommand": "npm install --prefix . --no-audit --no-fund",
+  "installCommand": "npm install --no-audit --no-fund",
   "framework": null,
-  "routes": [
-    { "src": "/api/monitor", "dest": "/api/monitor.js" },
-    { "src": "/dist/(.*)", "dest": "/dist/$1" },
-    { "src": "/status/(.*)", "dest": "/" },
-    { "src": "/(.*)", "dest": "/" }
+  "rewrites": [
+    { "source": "/status/:path*", "destination": "/index.html" }
   ]
 }
