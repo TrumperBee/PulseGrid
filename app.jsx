@@ -1,6 +1,6 @@
 // React / charting libraries (bundled by esbuild)
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import * as Recharts from 'recharts';
 
 // Firebase imports (loaded from CDN)
@@ -2201,4 +2201,4 @@ const App = () => {
   );
 };
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<App />);

@@ -35,12 +35,12 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           cache: true
-          platform-tools: true
-          platforms: 'android-34'
+          api-level: '34'
           build-tools: '34.0.0'
+          platform-tools: true
           add-to-path: true
 
       - name: Cache Gradle
