@@ -36,19 +36,26 @@ const firebaseConfig = {
   appId: "1:546734052192:web:a15ee622fdf1d0c8c78405"
 };
 
-// Initialize Firebase
+// Initialize Firebase (loaded from CDN as window.firebase). If the SDK
+// fails to load, auth remains null and the app shows a clear error instead
+// of crashing.
 let app, auth, db;
-if (typeof firebase !== 'undefined') {
-  app = firebase.initializeApp(firebaseConfig);
-  auth = firebase.auth();
-  db = firebase.firestore();
+try {
+  if (typeof firebase !== 'undefined') {
+    app = firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  }
+} catch (e) {
+  console.warn('Firebase initialization failed:', e.message);
+  auth = null;
 }
 
 // Server-side monitoring API (Cloud Functions). No secrets in the browser —
 // auth is a Firebase ID token; the Resend key lives only in Cloud Functions secrets.
 const MONITORING_API_URL = '/api/monitor';
 const callMonitoringApi = async (payload) => {
-  if (!auth?.currentUser) throw new Error('Not signed in');
+  if (!auth || !auth?.currentUser) throw new Error('Not signed in');
   const token = await auth.currentUser.getIdToken();
   const res = await fetch(MONITORING_API_URL, {
     method: 'POST',
@@ -542,7 +549,7 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     const loadData = async () => {
       try {
         const mSnap = await db.collection('monitors').where('userId', '==', auth.currentUser.uid).get();
@@ -719,7 +726,7 @@ const AddMonitorPage = () => {
   });
 
   useEffect(() => {
-    if (!auth.currentUser) { navigate('landing'); return; }
+    if (!auth?.currentUser) { navigate('landing'); return; }
     setFormData(prev => ({ ...prev, alertEmail: auth.currentUser?.email || '' }));
     const checkLimits = async () => {
       try {
@@ -1021,7 +1028,7 @@ const MonitorsPage = () => {
   const [showModal, setShowModal] = useState(null);
 
   useEffect(() => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     const unsubscribe = db.collection('monitors').where('userId', '==', auth.currentUser.uid).onSnapshot((snapshot) => {
       setMonitors(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setLoading(false);
@@ -1278,7 +1285,7 @@ const StatusPagesPage = () => {
   });
 
   useEffect(() => {
-    if (!auth.currentUser) { navigate('landing'); return; }
+    if (!auth?.currentUser) { navigate('landing'); return; }
     const unsubPages = db.collection('statusPages').where('userId', '==', auth.currentUser.uid).onSnapshot((snapshot) => { setPages(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setLoading(false); });
     const unsubMonitors = db.collection('monitors').where('userId', '==', auth.currentUser.uid).onSnapshot((snapshot) => { setMonitors(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); });
     return () => { unsubPages(); unsubMonitors(); };
@@ -1513,7 +1520,7 @@ const ReportsPage = () => {
   const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
-    if (!auth.currentUser) { navigate('landing'); return; }
+    if (!auth?.currentUser) { navigate('landing'); return; }
     const unsub = db.collection('monitors').where('userId', '==', auth.currentUser.uid).onSnapshot((snapshot) => { setMonitors(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))); setLoading(false); });
     return () => unsub();
   }, [navigate]);
@@ -1771,7 +1778,7 @@ const ReportsPage = () => {
 // API Docs Page
 const APIDocsPage = () => {
   const { navigate } = useContext(NavigationContext);
-  useEffect(() => { if (!auth.currentUser) { navigate("landing"); return; } }, [navigate]);
+  useEffect(() => { if (!auth?.currentUser) { navigate("landing"); return; } }, [navigate]);
   return (
     <div className="p-6">
       <div className="card-glass p-10 text-center max-w-md mx-auto">
@@ -1799,7 +1806,7 @@ const SettingsPage = () => {
   const [quietTo, setQuietTo] = useState('07:00');
 
   useEffect(() => {
-    if (!auth.currentUser) { navigate('landing'); return; }
+    if (!auth?.currentUser) { navigate('landing'); return; }
   }, [navigate]);
 
   const handleSaveProfile = async () => {
@@ -2065,8 +2072,7 @@ const App = () => {
   const contextValue = { toast, navigate, userData, setUserData, auth, db, confirmModal, setConfirmModal };
 
   useEffect(() => {
-    if (typeof firebase === 'undefined') { setTimeout(() => setLoading(false), 1000); return; }
-
+    if (!auth) { setLoading(false); return; }
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       // Public status page route: viewable without login.
       const statusMatch = window.location.pathname.match(/^\/status\/([^/?#]+)/);
@@ -2110,7 +2116,7 @@ const App = () => {
   }, []);
 
   const handleResendVerification = async () => {
-    if (resendCooldown > 0 || !auth.currentUser) return;
+    if (resendCooldown > 0 || !auth?.currentUser) return;
     try { await auth.currentUser.sendEmailVerification(); toast('success', 'Verification email sent!'); setResendCooldown(60); }
     catch (err) { toast('error', 'Failed to send verification email'); }
   };
@@ -2118,7 +2124,7 @@ const App = () => {
   useEffect(() => { if (resendCooldown > 0) { const t = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000); return () => clearTimeout(t); } }, [resendCooldown]);
 
   const handleVerifyContinue = async () => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     await auth.currentUser.reload();
     if (auth.currentUser.emailVerified) { toast('success', 'Email verified! Welcome to PulseGrid!'); setCurrentPage('dashboard'); }
     else { toast('error', 'Email not verified yet. Check your inbox and click the link.'); }
@@ -2126,7 +2132,7 @@ const App = () => {
 
   if (loading) return (<div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-primary)' }}><div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div></div>);
 
-  const isLoggedIn = !!auth.currentUser;
+  const isLoggedIn = !!auth?.currentUser;
   const isPublicPage = ['landing', 'login', 'signup', 'verify-email', 'status-view'].includes(currentPage);
   const showApp = isLoggedIn && !isPublicPage;
 
