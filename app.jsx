@@ -1,6 +1,6 @@
 // React / charting libraries (bundled by esbuild)
-import React from 'react';
-import ReactDOM from 'react-dom';
+import * as React from 'react';
+import * as ReactDOM from 'react-dom';
 import * as Recharts from 'recharts';
 
 // Firebase imports (loaded from CDN)
