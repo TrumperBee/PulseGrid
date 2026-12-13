@@ -101,7 +101,14 @@ All tests pass. `.github/workflows/ci.yml` runs `npm run build` + `npm run test:
 
 ## Frontend build
 
-`app.jsx` is no longer compiled in the browser with Babel. `npm run build` uses esbuild to bundle + minify `app.jsx` into `dist/app.js` (production), and `index.html` loads production React (`react.production.min.js` / `react-dom.production.min.js`) from CDN plus `/dist/app.js`. `vercel.json` runs the same esbuild command as `buildCommand`; `server.js` serves `dist/app.js` and `index.html` for local dev. `react`, `react-dom`, `recharts`, and `firebase` are esbuild externals (provided by CDN scripts). The Android WebView assets (`index.html`, `dist/app.js`) are **not committed** — `.github/workflows/android.yml` builds the web output with `npm run build` and copies it into `android/app/src/main/assets/` on every APK build, so assets can never go stale.
+`app.jsx` is no longer compiled in the browser with Babel. `npm run build` uses esbuild to bundle + minify `app.jsx` into `dist/app.js` (production). `react`, `react-dom`, and `recharts` are **bundled into** `app.js`; only `firebase` stays external (loaded from CDN as `window.firebase`). `index.html` loads `/dist/app.js` plus the Firebase CDN SDKs and the Tailwind CDN script (`https://cdn.tailwindcss.com`). `vercel.json` runs the same esbuild command as `buildCommand`; `server.js` serves `dist/app.js` and `index.html` for local dev. The Android WebView assets (`index.html`, `dist/app.js`) are **not committed** — `.github/workflows/android.yml` builds the web output with `npm run build` and copies it into `android/app/src/main/assets/` on every APK build, so assets can never go stale.
+
+Vercel routing uses **rewrites** (not legacy `routes`), so static files are served directly from the filesystem and rewrites only apply when no real file matches:
+- `/api/monitor` → Vercel serverless function (`api/monitor.js`), served automatically by Vercel
+- `/status/:path*` → `/index.html` (SPA shell for public status pages)
+- Everything else → served as static file (`index.html`, `styles.css`, `dist/app.js`, etc.)
+
+`index.html` references assets with absolute paths (`/styles.css`, `/dist/app.js`) so they resolve correctly on `/status/<slug>` URLs.
 
 ## Project hygiene
 
@@ -197,3 +204,8 @@ GitHub automatically disables scheduled (`schedule:` cron) workflows if a reposi
 - `email.js` already read `RESEND_API_KEY` from `process.env` — no change required there; the key must never be hardcoded.
 - `.vercelignore` no longer excludes `functions/` wholesale (only `functions/node_modules`), so `api/monitor.js` can `require('../functions/src/api')`.
 - `npm run test:rules` requires the Firestore emulator (port 8080). In this environment the emulator could not start (port unavailable), so rules tests were not executed here; the rules themselves are unchanged and consistent (owner-based access, server `deleteAccount` uses Admin SDK bypass).
+- Frontend stack: React 19.3.1 + Recharts 3.11.3 (bundled into `dist/app.js` by esbuild). Site loads without console errors; React/Recharts 3 compatibility verified on the live deployed site.
+- Live site verification (against `https://pulse-grid-seven.vercel.app`):
+  - `styles.css` → 200, `Content-Type: text/css`, starts with `:root {`
+  - `dist/app.js` → 200, `Content-Type: application/javascript`
+  - `/status/test` → 200 (serves `index.html`), CSS paths are absolute (`/styles.css`, `/dist/app.js`)
