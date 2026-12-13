@@ -36,12 +36,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          cache: true
-          api-level: '34'
-          build-tools: '34.0.0'
-          platform-tools: true
-          add-to-path: true
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Install required SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -58,15 +58,15 @@ jobs:
           mkdir -p android/app/src/main/assets/dist
           cp index.html styles.css android/app/src/main/assets/
           cp -r dist/* android/app/src/main/assets/dist/
-          # WebView loads file:///android_asset/index.html, so the script tag
-          # must use a relative path (dist/app.js) rather than /dist/app.js.
-          sed -i 's#/dist/app.js#dist/app.js#g' android/app/src/main/assets/index.html
+          # WebView loads file:///android_asset/index.html, so asset paths must
+          # be relative (no leading slash) for both JS and CSS.
+          sed -i 's#/dist/app.js#dist/app.js#g; s#/styles.css#styles.css#g' android/app/src/main/assets/index.html
 
       - name: Build Android APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -77,7 +77,7 @@ jobs:
 
       - name: Create Release
         if: github.event_name == 'push'
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/debug/app-debug.apk
           draft: false
