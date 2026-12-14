@@ -66,7 +66,7 @@ function escapeText(s) {
 function slackAlertPayload({ monitor, eventType, description, affectedLocations, workingLocations }) {
   const down = eventType === 'down';
   return {
-    text: (down ? '🚨 *' + escapeText(monitor.name) + ' is DOWN*' : '✅ *' + escapeText(monitor.name) + ' recovered*') +
+    text: (down ? '[ALERT] *' + escapeText(monitor.name) + ' is DOWN*' : '[OK] *' + escapeText(monitor.name) + ' recovered*') +
       '\nURL: ' + escapeText(monitor.url) +
       (description ? '\n' + escapeText(description) : '') +
       (affectedLocations ? '\nAffected: ' + escapeText(affectedLocations) : '') +
@@ -77,7 +77,7 @@ function slackAlertPayload({ monitor, eventType, description, affectedLocations,
 function discordAlertPayload({ monitor, eventType, description, affectedLocations, workingLocations }) {
   const down = eventType === 'down';
   return {
-    content: (down ? '🚨 **' + escapeText(monitor.name) + ' is DOWN**' : '✅ **' + escapeText(monitor.name) + ' recovered**') +
+    content: (down ? '[ALERT] **' + escapeText(monitor.name) + ' is DOWN**' : '[OK] **' + escapeText(monitor.name) + ' recovered**') +
       '\nURL: ' + escapeText(monitor.url) +
       (description ? '\n' + escapeText(description) : '') +
       (affectedLocations ? '\nAffected: ' + escapeText(affectedLocations) : '') +

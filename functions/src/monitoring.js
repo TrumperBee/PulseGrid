@@ -97,8 +97,8 @@ async function processMonitor({ monitor, repo, checkRegion, sendEmail, now = Dat
       ? (incidentDesc || core.generateIncidentDescription(monitor.name, failedRegion ? failedRegion[1] : null, monitor.expectedStatusCode))
       : { description: monitor.name + ' is responding normally again in ' + (core.regionNameList(regionResults, true) || 'all locations') + ' after being down.' };
     const subject = actions.alert === 'down'
-      ? '🚨 ' + monitor.name + ' is DOWN — PulseGrid Alert'
-      : '✅ ' + monitor.name + ' recovered — PulseGrid Alert';
+      ? '[ALERT] ' + monitor.name + ' is DOWN — PulseGrid Alert'
+      : '[OK] ' + monitor.name + ' recovered — PulseGrid Alert';
     const alertMsg = {
       monitor,
       eventType: actions.alert,

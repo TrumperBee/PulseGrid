@@ -234,8 +234,8 @@ function checksSummaryHtml(checks) {
   let html = '';
   if (failed.length || passed.length) {
     html = '<div style="margin-top:20px;"><h3 style="color:#E8E8F0;">Check Results</h3>';
-    failed.forEach((f) => { html += '<div style="color:#ff6b6b;padding:3px 0;">❌ ' + escapeHtml(f) + '</div>'; });
-    passed.forEach((p) => { html += '<div style="color:#6b6;padding:3px 0;">✅ ' + escapeHtml(p) + '</div>'; });
+    failed.forEach((f) => { html += '<div style="color:#ff6b6b;padding:3px 0;">[X] ' + escapeHtml(f) + '</div>'; });
+    passed.forEach((p) => { html += '<div style="color:#6b6;padding:3px 0;">[OK] ' + escapeHtml(p) + '</div>'; });
     html += '</div>';
   }
   return html;
@@ -245,7 +245,7 @@ function buildAlertEmailHtml({ monitor, eventType, description, affectedLocation
   const down = eventType === 'down';
   return '<div style="font-family:Arial,sans-serif;background:#050508;color:#E8E8F0;padding:20px;">' +
     '<div style="max-width:600px;margin:0 auto;background:#0D0D18;border-radius:12px;padding:30px;">' +
-    '<h1 style="color:' + (down ? '#ff6b6b' : '#6b6') + ';">' + (down ? '🚨 Monitor Down!' : '✅ Monitor Recovered!') + '</h1>' +
+    '<h1 style="color:' + (down ? '#ff6b6b' : '#6b6') + ';">' + (down ? '[ALERT] Monitor Down!' : '[OK] Monitor Recovered!') + '</h1>' +
     (description ? '<p style="color:#E8E8F0;margin-top:15px;font-size:16px;">' + escapeHtml(description) + '</p>' : '') +
     '<p style="margin-top:15px;"><strong>Monitor:</strong> ' + escapeHtml(monitor.name) + '</p>' +
     '<p><strong>URL:</strong> ' + escapeHtml(monitor.url) + '</p>' +

@@ -164,8 +164,9 @@ function calculateOverallStatus(checks) {
   if ((connectivity && connectivity.error === 'Timeout') || (fullLoad && fullLoad.error === 'Timeout')) return 'down';
   if (!connectivity || !connectivity.passed || !fullLoad || !fullLoad.passed) return 'down';
   if (contentValidation && contentValidation.issues && contentValidation.issues.some((i) => ERROR_INDICATORS.some((e) => i.toLowerCase().includes(e)))) return 'degraded';
-  if (ssl && ssl.daysUntilExpiry != null && ssl.daysUntilExpiry < 7) return 'critical_warning';
-  if (ssl && ssl.daysUntilExpiry != null && ssl.daysUntilExpiry < 30) return 'warning';
+  // Note: SSL expiry < 7 days no longer degrades the monitor. An expired cert
+  // fails the TLS connection itself (connectivity check → down). Expiry info is
+  // surfaced as informational in the monitor detail page instead of degrading.
   if (linkValidation && linkValidation.passRatio < 0.7) return 'degraded';
   if (fullLoad && fullLoad.responseTimeMs > 1000) return 'slow';
   return 'up';

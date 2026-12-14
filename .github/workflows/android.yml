@@ -56,11 +56,11 @@ jobs:
       - name: Copy built web output into Android assets
         run: |
           mkdir -p android/app/src/main/assets/dist
-          cp index.html styles.css android/app/src/main/assets/
+          cp index.html src/styles.css android/app/src/main/assets/
           cp -r dist/* android/app/src/main/assets/dist/
           # WebView loads file:///android_asset/index.html, so asset paths must
           # be relative (no leading slash) for both JS and CSS.
-          sed -i 's#/dist/app.js#dist/app.js#g; s#/styles.css#styles.css#g' android/app/src/main/assets/index.html
+          sed -i 's#/dist/app.js#dist/app.js#g; s#/dist/app.css#dist/app.css#g' android/app/src/main/assets/index.html
 
       - name: Build Android APK
         run: |

@@ -4,9 +4,12 @@
   "description": "API Uptime Monitoring SaaS",
   "scripts": {
     "dev": "npx serve . -l 3000",
-    "build": "npx esbuild app.jsx --bundle --minify --outfile=dist/app.js --external:firebase",
+    "build:css": "npx tailwindcss -i ./src/styles.css -o ./dist/app.css --minify",
+    "build:js": "npx esbuild src/main.jsx --bundle --minify --outfile=dist/app.js --external:firebase --loader:.js=jsx",
+    "build": "npm run build:css && npm run build:js",
     "test:unit": "node --test functions/test/core.test.js functions/test/monitoring.test.js functions/test/checks.test.js functions/test/api.test.js functions/test/scheduled-checks.test.js functions/test/api-delete.test.js functions/test/publicStatus.test.js functions/test/rollup.test.js functions/test/reportRange.test.js",
-    "test:rules": "npm --prefix tests/rules install --no-audit --no-fund && firebase emulators:exec --project demo-pulsegrid --only firestore \"node --test tests/rules/rules.test.js\""
+    "test:rules": "npm --prefix tests/rules install --no-audit --no-fund && firebase emulators:exec --project demo-pulsegrid --only firestore \"node --test tests/rules/rules.test.js\"",
+    "lint:emoji": "node scripts/lint-emoji.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.1",
@@ -14,8 +17,13 @@
     "@capacitor/core": "^8.3.1",
     "esbuild": "^0.28.2",
     "firebase-admin": "^11.0.0",
+    "lucide-react": "^1.91.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "recharts": "^3.11.3"
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.13",
+    "postcss": "^8.4.19",
+    "tailwindcss": "^3.4.0"
   }
 }

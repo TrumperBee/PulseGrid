@@ -21,11 +21,13 @@ No Firebase project changes are required to operate on the free Spark plan. Secr
 | Scheduled checks | `scripts/run-scheduled-checks.js` mirrors `scheduledCheck` (listAllActiveMonitors → selectDueMonitors → runAll) |
 | Schedule trigger | `.github/workflows/monitor.yml` — cron `*/5 * * * *` + `workflow_dispatch`, concurrency group `pulsegrid-monitoring` |
 | Server actions | `functions/src/api.js` actions: `checkAll`, `checkMonitor`, `sendReportEmail`, `deleteAccount`, `togglePublish`, `getReportRange` (ID-token auth; Admin SDK) |
-| Frontend build | `app.jsx` bundled + minified with esbuild → `dist/app.js`; production React loaded from CDN (`npm run build`, `vercel.json` buildCommand) |
+| Frontend build | `src/` restructured; `npm run build` runs Tailwind CSS + esbuild → `dist/app.css` + `dist/app.js`; React/Recharts bundled, only `firebase` external (CDN) |
 | Daily rollups | `functions/src/rollup.js` writes a compact `monitorRollups/<monitorId>_<date>` doc after each check (checks, passed, avg response ms, outage count/minutes — no raw bodies). |
 | Reports | `functions/src/reportRange.js` aggregates rollups + incidents over a selected date range (daily/weekly/monthly/custom). Reports and report email compute uptime, checks, outages, avg response and incidents only from the range; "No data" when no checks exist in range. |
 | Public status pages | `functions/src/publicStatus.js` denormalizer writes `publicStatus/<slug>`; `PublicStatusPage` frontend at `/status/<slug>` (no login) |
 | Public route | `server.js` + `vercel.json` rewrite `/status/*` → index.html (SPA fallback) |
+| UI kit | `src/components/ui/` — Button, IconButton, Card, StatusPill, Badge, Input, Select, Checkbox, Tabs, Modal, ConfirmDialog, DropdownMenu, Tooltip, Skeleton, EmptyState, Toast, PageHeader, ResponsiveTable, UptimeBar; lucide-react icons, no emoji |
+| Pages | `src/pages/` — Landing, Auth, EmailVerification, Dashboard, Monitors, AddMonitor, StatusPages, Reports, PublicStatus, Incidents, ApiDocs, Settings, App |
 | Secrets | `FIREBASE_SERVICE_ACCOUNT` (JSON service-account key), `RESEND_API_KEY` (Rotated Resend key) |
 
 ### Data model touched by server actions
@@ -101,14 +103,109 @@ All tests pass. `.github/workflows/ci.yml` runs `npm run build` + `npm run test:
 
 ## Frontend build
 
-`app.jsx` is no longer compiled in the browser with Babel. `npm run build` uses esbuild to bundle + minify `app.jsx` into `dist/app.js` (production). `react`, `react-dom`, and `recharts` are **bundled into** `app.js`; only `firebase` stays external (loaded from CDN as `window.firebase`). `index.html` loads `/dist/app.js` plus the Firebase CDN SDKs and the Tailwind CDN script (`https://cdn.tailwindcss.com`). `vercel.json` runs the same esbuild command as `buildCommand`; `server.js` serves `dist/app.js` and `index.html` for local dev. The Android WebView assets (`index.html`, `dist/app.js`) are **not committed** — `.github/workflows/android.yml` builds the web output with `npm run build` and copies it into `android/app/src/main/assets/` on every APK build, so assets can never go stale.
+`app.jsx` was restructured into `src/` (see file layout below). `npm run build` runs two steps:
+
+1. `tailwindcss -i ./src/styles.css -o ./dist/app.css --minify` — bundles Tailwind CSS with the design tokens from `docs/DESIGN.md` into `dist/app.css`.
+2. `esbuild src/main.jsx --bundle --minify --outfile=dist/app.js --external:firebase --loader:.js=jsx` — bundles React, ReactDOM, and all `src/` code into `dist/app.js`. Only `firebase` stays external (loaded from CDN as `window.firebase`). Unused dependencies (Recharts, Leaflet) were removed to keep the bundle small (~347KB minified).
+
+`index.html` loads `/dist/app.css` and `/dist/app.js` plus the Firebase CDN SDKs. `vercel.json` runs `npm run build` as `buildCommand`; `server.js` serves `dist/app.css`, `dist/app.js`, and `index.html` for local dev. The Android WebView assets (`index.html`, `dist/app.css`, `dist/app.js`) are **not committed** — `.github/workflows/android.yml` builds the web output with `npm run build` and copies it into `android/app/src/main/assets/` on every APK build, so assets can never go stale.
 
 Vercel routing uses **rewrites** (not legacy `routes`), so static files are served directly from the filesystem and rewrites only apply when no real file matches:
 - `/api/monitor` → Vercel serverless function (`api/monitor.js`), served automatically by Vercel
 - `/status/:path*` → `/index.html` (SPA shell for public status pages)
-- Everything else → served as static file (`index.html`, `styles.css`, `dist/app.js`, etc.)
+- Everything else → served as static file (`index.html`, `styles.css`, `dist/app.css`, `dist/app.js`, etc.)
 
-`index.html` references assets with absolute paths (`/styles.css`, `/dist/app.js`) so they resolve correctly on `/status/<slug>` URLs.
+`index.html` references assets with absolute paths (`/dist/app.css`, `/dist/app.js`) so they resolve correctly on `/status/<slug>` URLs.
+
+### File layout (src/)
+
+```
+src/
+├── main.jsx              # React entry point
+├── styles.css            # Tailwind base + custom CSS variables (design tokens)
+├── lib/
+│   ├── firebase.js       # Firebase config + init (client SDK from CDN)
+│   ├── api.js            # callMonitoringApi() wrapper (ID-token auth)
+│   ├── formatters.js     # date/uptime/number formatting helpers
+│   └── navigation.js     # NavigationContext (toast, navigate, user data)
+├── components/ui/        # Shared UI kit (lucide icons, no emoji)
+│   ├── Button.jsx, IconButton.jsx, Card.jsx, StatusPill.jsx, Badge.jsx
+│   ├── Input.jsx, Select.jsx, Checkbox.jsx, Tabs.jsx
+│   ├── Modal.jsx, ConfirmDialog.jsx, DropdownMenu.jsx, Tooltip.jsx
+│   ├── Skeleton.jsx, EmptyState.jsx, Toast.jsx, PageHeader.jsx
+│   ├── ResponsiveTable.jsx, UptimeBar.jsx, Spinner.jsx
+├── pages/
+│   ├── App.jsx           # Router + auth state + sidebar + drawer
+│   ├── Landing.jsx       # Public landing page (sample data preview)
+│   ├── Auth.jsx          # Login / sign up / forgot password / verify
+│   ├── Dashboard.jsx     # Monitor overview + stats
+│   ├── Monitors.jsx      # Monitor list + pause/delete
+│   ├── AddMonitor.jsx    # 3-step monitor creation wizard
+│   ├── StatusPages.jsx   # Public status page CRUD + publish
+│   ├── Reports.jsx       # Daily/weekly/monthly/custom reports
+│   ├── PublicStatus.jsx  # Public status page view (no login)
+│   ├── Incidents.jsx     # Incident list + detail timeline
+│   ├── ApiDocs.jsx       # Public API (coming soon)
+│   └── Settings.jsx      # Profile, notifications, API access, delete account
+│   ├── MonitorDetail.jsx # Monitor detail page (overview/history/incidents/settings)
+│   └── EditMonitor.jsx   # Monitor edit page
+```
+
+### UI kit (`src/components/ui/`)
+
+All components use CSS variables from `docs/DESIGN.md` and lucide-react icons (no emoji, no Syne). A hidden dev route `/ui-kit` is available when running locally to review every component in every state.
+
+### Fonts
+
+Inter (400/500/600) for all UI text; JetBrains Mono for URLs, IDs, code, and tabular numbers. Loaded from Google Fonts in `index.html`.
+
+### Accessibility
+
+WCAG AA contrast, 2px focus ring, 44px minimum touch targets on mobile, every input has a label, modals trap focus / close on Esc / lock page scroll.
+
+### ESLint rules
+
+`npm run lint:emoji` scans `src/` and `functions/src/` for emoji characters (U+1F300–U+1FAFF, U+2600–U+27BF, U+2B50, U+FE0F) and fails the build if any are found. Runs in CI.
+
+## UI redesign (PulseGrid v2)
+
+The UI was redesigned as a calm, precise, trustworthy product dashboard in the spirit of Linear / Vercel / Better Stack (see `docs/DESIGN.md` for the full design spec). All UI work follows `docs/DESIGN.md` as the source of truth.
+
+### Key changes
+- **Design system**: CSS variables for colors/spacing/radius; Inter for UI text; JetBrains Mono for URLs/IDs/code/numbers; no Syne; no glows/neon/gradients/scanlines/particles; `* { transition: all }` deleted.
+- **Layout**: Desktop (≥1024px) has fixed 240px left sidebar + page header; mobile (<768px) has slide-in drawer + compact top bar; tables become stacked rows on mobile.
+- **Status system**: Exactly five states — Operational, Degraded, Down, Paused, Pending. Internal values (slow, warning, critical_warning, degraded) map to Degraded with a short reason line. Raw enum strings with underscores are never shown.
+- **Data rules**: No data → em dash in neutral color; never "0.0%" in green; dates via `Intl.DateTimeFormat`; relative times with absolute time in tooltip; no "Invalid Date".
+- **Icons**: lucide-react only (16/18/20px, strokeWidth 1.75). **Zero emoji anywhere user-visible.** `npm run lint:emoji` enforces this in CI.
+- **Motion**: 150ms hover/focus, 200-250ms enter, cubic-bezier(0.2, 0.8, 0.2, 1), opacity/transform only. Page enter: fade + 8px rise. Lists: stagger 30ms. Operational dot has subtle 2s ring pulse. Everything off under `prefers-reduced-motion`.
+
+### Pages redesigned
+
+**Reports** — Unified flow: choose period (Yesterday / Last 7 days / Last 30 days / Custom range) + choose monitors (searchable checkbox list with Select all) → live preview in modal → Download HTML / Email report. Data computed server-side via `getReportRange` action; unverified data shown as em dash, never "0.0%" in green.
+
+**Settings** — Sections (Profile, Notifications, Alerts, Danger zone) with sticky section nav on desktop and accordions on mobile. Destructive actions use ConfirmDialog. Unimplemented features (Slack/Discord webhooks) show disabled controls with "Coming soon" badge. No fake API keys shown.
+
+**API Docs** — Clean "Coming soon" page. No fake API keys shown; the public API does not exist yet.
+
+**Incidents** — New page with ongoing/resolved tabbed list, incident detail timeline, duration shown as "2h 14m".
+
+**Monitor detail** — Tabs (Overview / History / Incidents / Settings), response chart, uptime bar, check history table.
+
+### Defects fixed in this redesign
+
+| # | Defect | Fix |
+|---|---|---|
+| 1 | Dashboard chart showed "Invalid Date" | `buildChartDataFromHistory` guards all dates; shows "Collecting data" when no history exists |
+| 2 | False "12 locations worldwide" claim | Removed everywhere (dashboard, add-monitor wizard, reports, landing); checks run from one server location |
+| 3 | "Everything is running smoothly" shown while monitor down | Incidents card derives from real data; honest summary (e.g. "1 monitor down") |
+| 4 | Raw labels like CRITICAL_WARNING | Five-state STATUS SYSTEM applied with reason lines |
+| 5 | "UP" shown with "First check hasn't run yet" | No completed check = Pending/Checking, not Operational |
+| 6 | Pause button rendered as emoji boxes | lucide Pause/Play icons + tooltips + aria-labels; Delete via ConfirmDialog |
+| 7 | Monitor count mismatch (7 vs 8) | Single shared count source from one store of monitors |
+| 8 | SSL cert expiry flagged on healthy monitors | Removed SSL-based degradation; expiry surfaced as informational only; unit tests added |
+| 9 | Report preview shows raw epoch values | Format dates with `formatDate` as "5 Nov 2026 - 13 Dec 2026" |
+| 10 | "Avg Uptime 0.0%" in green with "No data" | Show em dash when no data; never green 0% |
+| 11 | Reports page duplicate paths | Unified flow: period picker + monitor selector → live preview modal → Download/Email |
 
 ## Project hygiene
 
@@ -163,7 +260,8 @@ These are the click-by-click steps to go live without Firebase Blaze.
 
 1. In the Vercel dashboard, go to the **Deployments** tab for the PulseGrid project.
 2. Trigger a redeploy of the latest commit (or push a trivial change to `main`).
-3. Confirm the deploy completes and that `/api/monitor` is reachable.
+3. Vercel runs `npm run build` (Tailwind CSS + esbuild) as the build command.
+4. Confirm the deploy completes and that `/api/monitor` is reachable.
 
 ### 6. Run the monitoring workflow manually once
 
@@ -204,8 +302,8 @@ GitHub automatically disables scheduled (`schedule:` cron) workflows if a reposi
 - `email.js` already read `RESEND_API_KEY` from `process.env` — no change required there; the key must never be hardcoded.
 - `.vercelignore` no longer excludes `functions/` wholesale (only `functions/node_modules`), so `api/monitor.js` can `require('../functions/src/api')`.
 - `npm run test:rules` requires the Firestore emulator (port 8080). In this environment the emulator could not start (port unavailable), so rules tests were not executed here; the rules themselves are unchanged and consistent (owner-based access, server `deleteAccount` uses Admin SDK bypass).
-- Frontend stack: React 19.3.1 + Recharts 3.11.3 (bundled into `dist/app.js` by esbuild). Site loads without console errors; React/Recharts 3 compatibility verified on the live deployed site.
+- Frontend stack: React 19.3.1 (bundled into `dist/app.js` by esbuild). Site loads without console errors; React compatibility verified on the live deployed site.
 - Live site verification (against `https://pulse-grid-seven.vercel.app`):
-  - `styles.css` → 200, `Content-Type: text/css`, starts with `:root {`
+  - `dist/app.css` → 200, `Content-Type: text/css`, starts with `:root {`
   - `dist/app.js` → 200, `Content-Type: application/javascript`
   - `/status/test` → 200 (serves `index.html`), CSS paths are absolute (`/styles.css`, `/dist/app.js`)

@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #0B0D12;
+    --bg-secondary: #0A0A12;
+    --bg-card: #0D0D18;
+    --border: #1A1A2E;
+    --border-strong: #232834;
+    --text-primary: #E7EAF0;
+    --text-muted: #9AA3B2;
+    --text-faint: #6B7385;
+    --accent: #38BDF8;
+    --accent-hover: #7DD3FC;
+    --operational: #34D399;
+    --degraded: #FBBF24;
+    --down: #F87171;
+    --paused: #6B7385;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-modal: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+  }
+
+  body {
+    margin: 0;
+    font-family: inherit;
+    color: inherit;
+    background-color: inherit;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  h1 { font-size: 30px; }
+  h2 { font-size: 24px; }
+  h3 { font-size: 20px; }
+  h4 { font-size: 16px; }
+
+  p {
+    margin: 0;
+    color: var(--text-primary);
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--accent-hover);
+  }
+
+  input, select, textarea {
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .radius-control { border-radius: var(--radius-control); }
+  .radius-card { border-radius: var(--radius-card); }
+  .radius-modal { border-radius: var(--radius-modal); }
+
+  .control-border {
+    border-color: var(--border);
+  }
+
+  .animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .5; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
