@@ -1,5 +1,7 @@
 // src/pages/App.jsx — Main app component with routing and auth state
-import { useState, useEffect, useRef, createContext, useContext } from 'react';
+import React, {
+  useState, useEffect, useRef, createContext, useContext
+} from 'react';
 import {
   LayoutDashboard, Monitor, Globe, FileText, BarChart3, Settings, User,
   LogOut, Menu, X, ChevronRight, ShieldCheck, Bell, PlusCircle, AlertCircle,
