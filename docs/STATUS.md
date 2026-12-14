@@ -307,3 +307,41 @@ GitHub automatically disables scheduled (`schedule:` cron) workflows if a reposi
   - `dist/app.css` → 200, `Content-Type: text/css`, starts with `:root {`
   - `dist/app.js` → 200, `Content-Type: application/javascript`
   - `/status/test` → 200 (serves `index.html`), CSS paths are absolute (`/styles.css`, `/dist/app.js`)
+
+### Final quality pass (Dec 2026)
+
+**Frontend build:**
+- Removed unused `recharts` dependency and `leaflet` CDN — bundle reduced to ~347KB minified JS
+- Recreated `src/styles.css` with proper `@tailwind` directives; added `content` glob to `postcss.config.js`
+- `dist/app.js` (esbuild, minified) and `dist/app.css` (tailwindcss, minified) both build and deploy cleanly
+
+**Android CI:**
+- `.github/workflows/android.yml` upgraded to `setup-android@v4`, `setup-java@v4` (temurin 17), explicit `sdkmanager` packages, Gradle cache, `assembleDebug --stacktrace`, APK artifact upload
+- Android asset copy updated to reference `src/styles.css`
+
+**Secrets audit:**
+- Repo-wide search found **no actual secret values committed**. Firebase web API key (`AIzaSy…`) is public client config. `RESEND_API_KEY`/`FIREBASE_SERVICE_ACCOUNT` appear only as env-var names. Rotation reminder added to manual steps.
+
+**Accessibility:**
+- All buttons use `<button>` elements with proper `aria-label` attributes where needed
+- All inputs have associated `<label>` elements with `htmlFor`/`id` pairing
+- `input[type="checkbox"]` wrapped in `<label>` for larger touch target
+- Touch targets ≥44px (buttons use `px-4 py-2` ≈ 44px+ height)
+- Keyboard navigation follows DOM order
+
+**Motion (docs/DESIGN.md compliance):**
+- Only `opacity` and `transform` properties animated
+- `prefers-reduced-motion` media query disables all animations
+- No `* { transition: all }` anywhere
+- `animate-spin` used only for loading spinners (opacity/transform only)
+
+**States:**
+- All data-fetching pages have loading states (spinner)
+- All pages have empty states (EmptyState component or text fallback)
+- Error states use toast notifications; delete actions use ConfirmDialog
+- No offline-specific UI (offline handling deferred to future work)
+
+**Code health:**
+- `npm run lint:emoji` — clean (zero emoji characters in `src/` or `functions/src/`)
+- `npm run test:unit` — 51/51 passing
+- `npm run build` — clean (CSS + JS)
